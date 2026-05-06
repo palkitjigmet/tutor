@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Tutor Dashboard - TutorMatch{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold m-0">Booking Requests</h2>
+    <a href="{% url 'tutors:profile_update' %}" class="btn btn-outline-primary rounded-pill">Edit Profile</a>
+</div>
+
+{% if bookings %}
+<div class="row row-cols-1 row-cols-md-2 g-4">
+    {% for booking in bookings %}
+    <div class="col">
+        <div class="card h-100 shadow-sm border-0 rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h5 class="card-title fw-bold">{{ booking.student.get_full_name|default:booking.student.username }}</h5>
+                    {% if booking.status == 'pending' %}<span class="badge bg-warning text-dark">Pending</span>
+                    {% elif booking.status == 'accepted' %}<span class="badge bg-success">Accepted</span>
+                    {% elif booking.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>
+                    {% elif booking.status == 'completed' %}<span class="badge bg-info">Completed</span>
+                    {% endif %}
+                </div>
+                <p class="text-muted small mb-3">Requested on {{ booking.created_at|date:"M d, Y" }}</p>
+                <ul class="list-group list-group-flush mb-3">
+                    <li class="list-group-item bg-transparent px-0"><i class="bi bi-calendar"></i> {{ booking.date }}</li>
+                    <li class="list-group-item bg-transparent px-0"><i class="bi bi-clock"></i> {{ booking.time }}</li>
+                </ul>
+                
+                {% if booking.status == 'pending' %}
+                    <div class="d-flex gap-2 mt-auto">
+                        <a href="{% url 'bookings:update_status' booking.id 'accepted' %}" class="btn btn-success flex-grow-1 rounded-pill">Accept</a>
+                        <a href="{% url 'bookings:update_status' booking.id 'rejected' %}" class="btn btn-outline-danger flex-grow-1 rounded-pill">Reject</a>
+                    </div>
+                {% elif booking.status == 'accepted' %}
+                    <div class="mt-auto text-end">
+                        <a href="{% url 'bookings:update_status' booking.id 'completed' %}" class="btn btn-info rounded-pill">Mark Completed</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info rounded-4">You have no booking requests.</div>
+{% endif %}
+{% endblock %}

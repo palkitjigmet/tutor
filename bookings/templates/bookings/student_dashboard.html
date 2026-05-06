@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard - TutorMatch{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-4">My Bookings</h2>
+
+{% if bookings %}
+<div class="table-responsive rounded-4 shadow-sm bg-white">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Tutor</th>
+                <th>Subject</th>
+                <th>Date & Time</th>
+                <th>Fees</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for booking in bookings %}
+            <tr>
+                <td>{{ booking.tutor.user.get_full_name|default:booking.tutor.user.username }}</td>
+                <td>{{ booking.tutor.subject }}</td>
+                <td>{{ booking.date }} at {{ booking.time }}</td>
+                <td>₹{{ booking.tutor.fees_per_hour }}</td>
+                <td>
+                    {% if booking.status == 'pending' %}<span class="badge bg-warning text-dark">Pending</span>
+                    {% elif booking.status == 'accepted' %}<span class="badge bg-success">Accepted</span>
+                    {% elif booking.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>
+                    {% elif booking.status == 'completed' %}<span class="badge bg-info">Completed</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if booking.status == 'accepted' %}
+                        <!-- Payment will be integrated here -->
+                        <a href="{% url 'payments:checkout' booking.id %}" class="btn btn-sm btn-primary rounded-pill">Pay Now</a>
+                    {% elif booking.status == 'completed' %}
+                        <!-- Review link here -->
+                        <a href="#" class="btn btn-sm btn-outline-primary rounded-pill">Leave Review</a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info rounded-4">You have no bookings yet. <a href="{% url 'tutors:list' %}">Find a tutor</a></div>
+{% endif %}
+{% endblock %}
