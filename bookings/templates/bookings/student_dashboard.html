@@ -38,7 +38,7 @@
                         <a href="{% url 'payments:checkout' booking.id %}" class="btn btn-sm btn-primary rounded-pill">Pay Now</a>
                     {% elif booking.status == 'completed' %}
                         <!-- Review link here -->
-                        <a href="#" class="btn btn-sm btn-outline-primary rounded-pill">Leave Review</a>
+                        <a href="{% url 'reviews:create' booking.id %}" class="btn btn-sm btn-outline-primary rounded-pill">Leave Review</a>
                     {% else %}
                         -
                     {% endif %}

@@ -5,6 +5,7 @@ from django.urls import reverse_lazy
 from .models import TutorProfile
 from .forms import TutorProfileForm
 from django.db.models import Q
+from reviews.models import Review
 
 class TutorListView(ListView):
     model = TutorProfile
@@ -32,6 +33,7 @@ class TutorDetailView(DetailView):
     model = TutorProfile
     template_name = 'tutors/detail.html'
     context_object_name = 'tutor'
+    reviews = Review.objects.filter(reviewee=tutor.user)
 
 class TutorProfileUpdateView(LoginRequiredMixin, UpdateView):
     model = TutorProfile
