@@ -1,22 +1,318 @@
 {% extends 'base.html' %}
 
-{% block title %}Book Session with {{ tutor.user.get_full_name }} - TutorMatch{% endblock %}
+{% block title %}Book Session with {{ tutor.user.get_full_name|default:tutor.user.username }} - TutorMatch{% endblock %}
+
+{% block extra_css %}
+<style>
+    .booking-mode-card {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 2px solid #e2e8f0;
+    }
+    .booking-mode-card:hover {
+        border-color: var(--secondary-color);
+        background-color: #f8fafc;
+    }
+    .booking-mode-card.active {
+        border-color: var(--primary-color);
+        background-color: #eef2ff;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow border-0 rounded-4">
-            <div class="card-body p-5">
-                <h2 class="mb-4 fw-bold text-center" style="color: var(--primary-color);">Book a Session</h2>
-                <h5 class="text-center text-muted mb-4">Tutor: {{ tutor.user.get_full_name|default:tutor.user.username }}</h5>
-                <form method="post">
+    <div class="col-lg-8 col-md-10">
+        <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <a href="{% url 'bookings:student_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+            <a href="{% url 'tutors:detail' tutor.pk %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-person me-1"></i> Back to Tutor Profile
+            </a>
+        </div>
+
+        <!-- Tutor Card Header -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                {% if tutor.profile_image %}
+                    <img src="{{ tutor.profile_image.url }}" alt="{{ tutor.user.username }}" class="rounded-circle" style="width: 70px; height: 70px; object-fit: cover;">
+                {% else %}
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 70px; height: 70px;">
+                        {{ tutor.user.username|make_list|first|upper }}
+                    </div>
+                {% endif %}
+                <div class="flex-grow-1">
+                    <h4 class="fw-bold mb-1">{{ tutor.user.get_full_name|default:tutor.user.username }}</h4>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-light text-primary border">{{ tutor.subject }}</span>
+                        <span class="text-muted small"><i class="bi bi-geo-alt"></i> {{ tutor.location }}</span>
+                        <span class="text-success fw-bold">₹{{ tutor.fees_per_hour }}/hour</span>
+                    </div>
+                </div>
+                <a href="{% url 'tutors:detail' tutor.pk %}" class="btn btn-outline-secondary rounded-pill btn-sm">
+                    <i class="bi bi-person me-1"></i> View Profile
+                </a>
+            </div>
+            {% if tutor.availability %}
+                <div class="mt-3 pt-2 border-top text-muted small">
+                    <i class="bi bi-clock me-1 text-info"></i> <strong>Tutor's Typical Availability:</strong> {{ tutor.availability }}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Booking Form Card -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+            <div class="card-body p-4 p-md-5">
+                <h3 class="fw-bold mb-2 text-center" style="color: var(--primary-color);">Choose Your Booking Option</h3>
+                <p class="text-center text-muted small mb-4">Book a single trial lesson or schedule multiple recurring sessions</p>
+
+                <!-- Mode Selector Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card booking-mode-card active rounded-4 p-3 text-center h-100" id="mode-single-btn" onclick="selectMode('single')">
+                            <i class="bi bi-calendar-event fs-3 text-primary mb-2"></i>
+                            <h6 class="fw-bold mb-1">Single Session</h6>
+                            <p class="text-muted small mb-0">1 lesson for a specific day</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card booking-mode-card rounded-4 p-3 text-center h-100" id="mode-recurring-btn" onclick="selectMode('recurring')">
+                            <i class="bi bi-arrow-repeat fs-3 text-success mb-2"></i>
+                            <h6 class="fw-bold mb-1">Weekly Package</h6>
+                            <p class="text-muted small mb-0">2 to 8 consecutive weekly lessons</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card booking-mode-card rounded-4 p-3 text-center h-100" id="mode-custom-btn" onclick="selectMode('custom')">
+                            <i class="bi bi-calendar-week fs-3 text-warning mb-2"></i>
+                            <h6 class="fw-bold mb-1">Custom Dates</h6>
+                            <p class="text-muted small mb-0">Pick distinct dates & times</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" id="bookingForm">
                     {% csrf_token %}
-                    {{ form.as_p }}
-                    <button type="submit" class="btn btn-primary-custom w-100 py-2 mt-3 rounded-pill">Send Booking Request</button>
-                    <a href="{% url 'tutors:detail' tutor.pk %}" class="btn btn-outline-secondary w-100 py-2 mt-2 rounded-pill">Cancel</a>
+                    <input type="hidden" name="booking_mode" id="booking_mode_input" value="single">
+
+                    <!-- SECTION 1: SINGLE SESSION -->
+                    <div id="section-single">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Session Date</label>
+                                <input type="date" name="date" id="single_date" class="form-control form-control-lg rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Start Time</label>
+                                <input type="time" name="time" id="single_time" class="form-control form-control-lg rounded-3" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: RECURRING WEEKLY -->
+                    <div id="section-recurring" style="display: none;">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">First Session Date</label>
+                                <input type="date" name="recurring_start_date" id="recurring_start_date" class="form-control form-control-lg rounded-3">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Weekly Time</label>
+                                <input type="time" name="recurring_time" id="recurring_time" class="form-control form-control-lg rounded-3">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Number of Weekly Sessions</label>
+                                <select name="session_count" id="session_count_select" class="form-select form-select-lg rounded-3" onchange="updatePrice()">
+                                    <option value="2">2 Sessions (2 Weeks)</option>
+                                    <option value="3">3 Sessions (3 Weeks)</option>
+                                    <option value="4" selected>4 Sessions (1 Month - Recommended)</option>
+                                    <option value="6">6 Sessions (6 Weeks)</option>
+                                    <option value="8">8 Sessions (2 Months)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="recurring_preview" class="alert alert-light border rounded-3 mt-3 small text-muted" style="display: none;">
+                            <!-- Dynamically populated dates -->
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: CUSTOM MULTIPLE DATES -->
+                    <div id="section-custom" style="display: none;">
+                        <label class="form-label fw-semibold mb-2">Select Your Session Dates & Times</label>
+                        <div id="custom-slots-container">
+                            <div class="row g-2 mb-2 slot-row">
+                                <div class="col-6">
+                                    <input type="date" name="custom_dates[]" class="form-control rounded-3" placeholder="Date">
+                                </div>
+                                <div class="col-5">
+                                    <input type="time" name="custom_times[]" class="form-control rounded-3" placeholder="Time">
+                                </div>
+                                <div class="col-1 d-flex align-items-center">
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2 slot-row">
+                                <div class="col-6">
+                                    <input type="date" name="custom_dates[]" class="form-control rounded-3" placeholder="Date">
+                                </div>
+                                <div class="col-5">
+                                    <input type="time" name="custom_times[]" class="form-control rounded-3" placeholder="Time">
+                                </div>
+                                <div class="col-1 d-flex align-items-center">
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill mt-2" onclick="addSlot()">
+                            <i class="bi bi-plus-lg me-1"></i> Add Another Session Date
+                        </button>
+                    </div>
+
+                    <!-- Price Estimate Box -->
+                    <div class="card bg-light border-0 rounded-4 p-3 mt-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small d-block">Hourly Rate: ₹{{ tutor.fees_per_hour }}</span>
+                                <span class="fw-semibold text-dark" id="sessions_badge">1 Session</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="text-muted small d-block">Estimated Total</span>
+                                <span class="fs-4 fw-bold text-success" id="total_price_display">₹{{ tutor.fees_per_hour }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary-custom flex-grow-1 py-3 rounded-pill fw-semibold">
+                            <i class="bi bi-send me-1"></i> Send Booking Request
+                        </button>
+                        <a href="{% url 'tutors:detail' tutor.pk %}" class="btn btn-outline-secondary px-4 py-3 rounded-pill">Cancel</a>
+                    </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const hourlyRate = parseFloat("{{ tutor.fees_per_hour }}");
+    let currentMode = 'single';
+
+    // Set today as minimum selectable date for all date inputs
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelectorAll('input[type="date"]').forEach(el => el.min = today);
+
+    function selectMode(mode) {
+        currentMode = mode;
+        document.getElementById('booking_mode_input').value = mode;
+
+        // Toggle button states
+        document.getElementById('mode-single-btn').classList.toggle('active', mode === 'single');
+        document.getElementById('mode-recurring-btn').classList.toggle('active', mode === 'recurring');
+        document.getElementById('mode-custom-btn').classList.toggle('active', mode === 'custom');
+
+        // Toggle sections
+        document.getElementById('section-single').style.display = (mode === 'single') ? 'block' : 'none';
+        document.getElementById('section-recurring').style.display = (mode === 'recurring') ? 'block' : 'none';
+        document.getElementById('section-custom').style.display = (mode === 'custom') ? 'block' : 'none';
+
+        // Adjust HTML required attributes
+        const singleDate = document.getElementById('single_date');
+        const singleTime = document.getElementById('single_time');
+        const recDate = document.getElementById('recurring_start_date');
+        const recTime = document.getElementById('recurring_time');
+
+        if (mode === 'single') {
+            singleDate.required = true;
+            singleTime.required = true;
+            if (recDate) recDate.required = false;
+            if (recTime) recTime.required = false;
+        } else if (mode === 'recurring') {
+            singleDate.required = false;
+            singleTime.required = false;
+            if (recDate) recDate.required = true;
+            if (recTime) recTime.required = true;
+        } else {
+            singleDate.required = false;
+            singleTime.required = false;
+            if (recDate) recDate.required = false;
+            if (recTime) recTime.required = false;
+        }
+
+        updatePrice();
+    }
+
+    function updatePrice() {
+        let count = 1;
+        if (currentMode === 'single') {
+            count = 1;
+        } else if (currentMode === 'recurring') {
+            count = parseInt(document.getElementById('session_count_select').value) || 1;
+            updateRecurringPreview();
+        } else if (currentMode === 'custom') {
+            count = document.querySelectorAll('#custom-slots-container .slot-row').length;
+        }
+
+        document.getElementById('sessions_badge').innerText = count + ' Session' + (count > 1 ? 's' : '');
+        const total = (count * hourlyRate).toFixed(2);
+        document.getElementById('total_price_display').innerText = '₹' + total;
+    }
+
+    function updateRecurringPreview() {
+        const startDateVal = document.getElementById('recurring_start_date').value;
+        const timeVal = document.getElementById('recurring_time').value;
+        const count = parseInt(document.getElementById('session_count_select').value) || 1;
+        const previewDiv = document.getElementById('recurring_preview');
+
+        if (startDateVal && timeVal) {
+            let html = '<strong>Scheduled Sessions:</strong><ul class="mb-0 ps-3 mt-1">';
+            let dt = new Date(startDateVal + 'T' + timeVal);
+            for (let i = 0; i < count; i++) {
+                let d = new Date(dt.getTime() + (i * 7 * 24 * 60 * 60 * 1000));
+                let formatted = d.toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+                html += '<li>Session ' + (i + 1) + ': ' + formatted + ' at ' + timeVal + '</li>';
+            }
+            html += '</ul>';
+            previewDiv.innerHTML = html;
+            previewDiv.style.display = 'block';
+        } else {
+            previewDiv.style.display = 'none';
+        }
+    }
+
+    document.getElementById('recurring_start_date').addEventListener('change', updateRecurringPreview);
+    document.getElementById('recurring_time').addEventListener('change', updateRecurringPreview);
+
+    function addSlot() {
+        const container = document.getElementById('custom-slots-container');
+        const div = document.createElement('div');
+        div.className = 'row g-2 mb-2 slot-row';
+        div.innerHTML = `
+            <div class="col-6">
+                <input type="date" name="custom_dates[]" min="${today}" class="form-control rounded-3" placeholder="Date">
+            </div>
+            <div class="col-5">
+                <input type="time" name="custom_times[]" class="form-control rounded-3" placeholder="Time">
+            </div>
+            <div class="col-1 d-flex align-items-center">
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
+            </div>
+        `;
+        container.appendChild(div);
+        updatePrice();
+    }
+
+    function removeSlot(btn) {
+        const rows = document.querySelectorAll('#custom-slots-container .slot-row');
+        if (rows.length > 1) {
+            btn.closest('.slot-row').remove();
+            updatePrice();
+        } else {
+            alert('You must have at least one session slot.');
+        }
+    }
+</script>
 {% endblock %}

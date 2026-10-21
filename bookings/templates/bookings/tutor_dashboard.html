@@ -2,48 +2,411 @@
 
 {% block title %}Tutor Dashboard - TutorMatch{% endblock %}
 
-{% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold m-0">Booking Requests</h2>
-    <a href="{% url 'tutors:profile_update' %}" class="btn btn-outline-primary rounded-pill">Edit Profile</a>
-</div>
+{% block extra_css %}
+<style>
+    .tutor-sidebar .nav-link {
+        color: #4b5563;
+        font-weight: 500;
+        border-radius: 12px;
+        padding: 12px 16px;
+        transition: all 0.2s ease;
+        border: none;
+        background: transparent;
+    }
+    .tutor-sidebar .nav-link:hover {
+        background-color: #f1f5f9;
+        color: #1e293b;
+    }
+    .tutor-sidebar .nav-link.active {
+        background-color: var(--primary-color) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .tutor-sidebar .nav-link.active i,
+    .tutor-sidebar .nav-link.active span {
+        color: #ffffff !important;
+    }
+    .tutor-sidebar .nav-link.active .badge {
+        background-color: rgba(255, 255, 255, 0.25) !important;
+        color: #ffffff !important;
+    }
 
-{% if bookings %}
-<div class="row row-cols-1 row-cols-md-2 g-4">
-    {% for booking in bookings %}
-    <div class="col">
-        <div class="card h-100 shadow-sm border-0 rounded-4">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <h5 class="card-title fw-bold">{{ booking.student.get_full_name|default:booking.student.username }}</h5>
-                    {% if booking.status == 'pending' %}<span class="badge bg-warning text-dark">Pending</span>
-                    {% elif booking.status == 'accepted' %}<span class="badge bg-success">Accepted</span>
-                    {% elif booking.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>
-                    {% elif booking.status == 'completed' %}<span class="badge bg-info">Completed</span>
-                    {% endif %}
+    .booking-filter-btn {
+        border-radius: 20px;
+        padding: 6px 16px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #4b5563;
+        transition: all 0.2s;
+    }
+    .booking-filter-btn:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+    }
+    .booking-filter-btn.active {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #ffffff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Sidebar -->
+    <div class="col-lg-3 col-md-4">
+        <!-- Tutor Profile Summary Card -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-center mb-3 bg-white">
+            {% if tutor_profile.profile_image %}
+                <img src="{{ tutor_profile.profile_image.url }}" alt="{{ user.username }}" class="rounded-circle mx-auto mb-3 shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+            {% else %}
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 80px; height: 80px; font-size: 32px;">
+                    {{ user.username|make_list|first|upper }}
                 </div>
-                <p class="text-muted small mb-3">Requested on {{ booking.created_at|date:"M d, Y" }}</p>
-                <ul class="list-group list-group-flush mb-3">
-                    <li class="list-group-item bg-transparent px-0"><i class="bi bi-calendar"></i> {{ booking.date }}</li>
-                    <li class="list-group-item bg-transparent px-0"><i class="bi bi-clock"></i> {{ booking.time }}</li>
-                </ul>
-                
-                {% if booking.status == 'pending' %}
-                    <div class="d-flex gap-2 mt-auto">
-                        <a href="{% url 'bookings:update_status' booking.id 'accepted' %}" class="btn btn-success flex-grow-1 rounded-pill">Accept</a>
-                        <a href="{% url 'bookings:update_status' booking.id 'rejected' %}" class="btn btn-outline-danger flex-grow-1 rounded-pill">Reject</a>
-                    </div>
-                {% elif booking.status == 'accepted' %}
-                    <div class="mt-auto text-end">
-                        <a href="{% url 'bookings:update_status' booking.id 'completed' %}" class="btn btn-info rounded-pill">Mark Completed</a>
-                    </div>
-                {% endif %}
+            {% endif %}
+            <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
+            <div class="mb-2">
+                <span class="badge bg-light text-primary border">{{ tutor_profile.subject }}</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Tutor</span>
+            </div>
+            <div class="text-success fw-bold small mb-2">₹{{ tutor_profile.fees_per_hour }}/hour</div>
+            {% if avg_rating %}
+                <div>
+                    <span class="badge bg-warning text-dark px-2 py-1 rounded-pill small">
+                        ⭐ {{ avg_rating }} ({{ reviews_count }})
+                    </span>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar Navigation Menu -->
+        <div class="card border-0 shadow-sm rounded-4 p-2 bg-white tutor-sidebar mb-3">
+            <div class="nav flex-column nav-pills" id="tutorTab" role="tablist">
+                <button class="nav-link active text-start d-flex justify-content-between align-items-center mb-1" id="tab-bookings-btn" data-bs-toggle="pill" data-bs-target="#tab-bookings" type="button" role="tab" aria-controls="tab-bookings" aria-selected="true">
+                    <span><i class="bi bi-calendar-check me-2 text-primary"></i> Bookings</span>
+                    <span class="badge bg-primary rounded-pill">{{ bookings|length }}</span>
+                </button>
+                <button class="nav-link text-start d-flex justify-content-between align-items-center mb-1" id="tab-profile-btn" data-bs-toggle="pill" data-bs-target="#tab-profile" type="button" role="tab" aria-controls="tab-profile" aria-selected="false">
+                    <span><i class="bi bi-person-lines-fill me-2 text-info"></i> My Profile</span>
+                </button>
+                <button class="nav-link text-start d-flex justify-content-between align-items-center mb-1" id="tab-reviews-btn" data-bs-toggle="pill" data-bs-target="#tab-reviews" type="button" role="tab" aria-controls="tab-reviews" aria-selected="false">
+                    <span><i class="bi bi-star me-2 text-warning"></i> Reviews</span>
+                    <span class="badge bg-secondary rounded-pill">{{ reviews_count }}</span>
+                </button>
+                <hr class="my-2 text-muted opacity-25">
+                <a href="{% url 'tutors:list' %}" class="nav-link text-start text-secondary">
+                    <i class="bi bi-people me-2 text-success"></i> Check Other Tutors
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Profile Actions -->
+        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+            <div class="d-grid gap-2">
+                <a href="{% url 'tutors:detail' tutor_profile.id %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                    <i class="bi bi-eye me-1"></i> View Public Profile
+                </a>
+                <a href="{% url 'tutors:profile_update' %}" class="btn btn-outline-primary btn-sm rounded-pill">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Profile Details
+                </a>
             </div>
         </div>
     </div>
-    {% endfor %}
+
+    <!-- Main Content Area -->
+    <div class="col-lg-9 col-md-8">
+        <div class="tab-content" id="tutorTabContent">
+
+            <!-- 1. BOOKINGS TAB -->
+            <div class="tab-pane fade show active" id="tab-bookings" role="tabpanel" aria-labelledby="tab-bookings-btn">
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <div>
+                        <h3 class="fw-bold m-0">Student Booking Requests</h3>
+                        <p class="text-muted small mb-0">Accept, reject, and manage your tutoring sessions</p>
+                    </div>
+                </div>
+
+                <!-- Stats summary row -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                            <div class="text-muted small">Total Requests</div>
+                            <div class="fs-4 fw-bold text-primary">{{ bookings|length }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                            <div class="text-muted small">Pending Action</div>
+                            <div class="fs-4 fw-bold text-warning">{{ pending_count }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                            <div class="text-muted small">Accepted / Upcoming</div>
+                            <div class="fs-4 fw-bold text-success">{{ accepted_count }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                            <div class="text-muted small">Completed Sessions</div>
+                            <div class="fs-4 fw-bold text-info">{{ completed_count }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Filter Bar -->
+                <div class="d-flex gap-2 mb-4 flex-wrap align-items-center">
+                    <span class="text-muted small me-1"><i class="bi bi-funnel"></i> Filter:</span>
+                    <button class="booking-filter-btn active" onclick="filterBookings('all', this)">
+                        All <span class="badge bg-secondary rounded-pill ms-1">{{ bookings|length }}</span>
+                    </button>
+                    <button class="booking-filter-btn" onclick="filterBookings('pending', this)">
+                        Pending <span class="badge bg-warning text-dark rounded-pill ms-1">{{ pending_count }}</span>
+                    </button>
+                    <button class="booking-filter-btn" onclick="filterBookings('accepted', this)">
+                        Accepted <span class="badge bg-success rounded-pill ms-1">{{ accepted_count }}</span>
+                    </button>
+                    <button class="booking-filter-btn" onclick="filterBookings('completed', this)">
+                        Completed <span class="badge bg-info rounded-pill ms-1">{{ completed_count }}</span>
+                    </button>
+                    <button class="booking-filter-btn" onclick="filterBookings('rejected', this)">
+                        Rejected <span class="badge bg-danger rounded-pill ms-1">{{ rejected_count }}</span>
+                    </button>
+                </div>
+
+                <!-- Bookings List -->
+                {% if bookings %}
+                <div class="row row-cols-1 row-cols-md-2 g-3" id="bookings-container">
+                    {% for booking in bookings %}
+                    <div class="col booking-item" data-status="{{ booking.status }}">
+                        <div class="card h-100 shadow-sm border-0 rounded-4 p-3 bg-white">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">{{ booking.student.get_full_name|default:booking.student.username }}</h5>
+                                    <small class="text-muted">{{ booking.student.email|default:"Student" }}</small>
+                                </div>
+                                {% if booking.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill">Pending</span>
+                                {% elif booking.status == 'accepted' %}
+                                    <span class="badge bg-success px-3 py-1 rounded-pill">Accepted</span>
+                                {% elif booking.status == 'rejected' %}
+                                    <span class="badge bg-danger px-3 py-1 rounded-pill">Rejected</span>
+                                {% elif booking.status == 'completed' %}
+                                    <span class="badge bg-info px-3 py-1 rounded-pill">Completed</span>
+                                {% endif %}
+                            </div>
+
+                            <p class="text-muted small mb-3">Requested on {{ booking.created_at|date:"M d, Y" }}</p>
+
+                            <div class="bg-light rounded-3 p-2 mb-3">
+                                <div class="d-flex justify-content-between text-secondary small mb-1">
+                                    <span><i class="bi bi-calendar3 me-1 text-primary"></i> Date:</span>
+                                    <strong class="text-dark">{{ booking.date }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between text-secondary small">
+                                    <span><i class="bi bi-clock me-1 text-info"></i> Time:</span>
+                                    <strong class="text-dark">{{ booking.time }}</strong>
+                                </div>
+                            </div>
+
+                            <div class="mt-auto">
+                                {% if booking.status == 'pending' %}
+                                    <div class="d-flex gap-2">
+                                        <a href="{% url 'bookings:update_status' booking.id 'accepted' %}" class="btn btn-success btn-sm flex-grow-1 rounded-pill">
+                                            <i class="bi bi-check-lg me-1"></i> Accept
+                                        </a>
+                                        <a href="{% url 'bookings:update_status' booking.id 'rejected' %}" class="btn btn-outline-danger btn-sm flex-grow-1 rounded-pill">
+                                            <i class="bi bi-x-lg me-1"></i> Reject
+                                        </a>
+                                    </div>
+                                {% elif booking.status == 'accepted' %}
+                                    <div class="text-end">
+                                        <a href="{% url 'bookings:update_status' booking.id 'completed' %}" class="btn btn-info btn-sm rounded-pill px-3">
+                                            <i class="bi bi-check2-circle me-1"></i> Mark Completed
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <div class="text-muted small text-end">
+                                        Session {{ booking.status|title }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div id="no-filter-match" class="alert alert-light border rounded-4 text-center text-muted p-4 mt-2" style="display: none;">
+                    No bookings found matching this status filter.
+                </div>
+                {% else %}
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white text-muted">
+                    <i class="bi bi-calendar-x fs-1 text-secondary opacity-50 mb-3"></i>
+                    <h5>No Booking Requests Yet</h5>
+                    <p class="text-muted mb-0">When students request sessions with you, they will appear here for you to accept or manage.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 2. MY PROFILE TAB -->
+            <div class="tab-pane fade" id="tab-profile" role="tabpanel" aria-labelledby="tab-profile-btn">
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <div>
+                        <h3 class="fw-bold m-0">My Tutor Profile</h3>
+                        <p class="text-muted small mb-0">Manage how students view your credentials, rates, and schedule</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'tutors:detail' tutor_profile.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                            <i class="bi bi-eye me-1"></i> View Public Profile
+                        </a>
+                        <a href="{% url 'tutors:profile_update' %}" class="btn btn-primary-custom btn-sm rounded-pill px-3">
+                            <i class="bi bi-pencil me-1"></i> Edit Profile
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <h5 class="fw-bold mb-4 text-primary"><i class="bi bi-person-badge me-2"></i> Teaching Credentials</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small mb-1">Teaching Subject</label>
+                            <div class="fw-semibold fs-6 p-3 rounded-3 bg-light">{{ tutor_profile.subject }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small mb-1">Hourly Rate</label>
+                            <div class="fw-semibold fs-6 p-3 rounded-3 bg-light text-success">₹{{ tutor_profile.fees_per_hour }}/hr</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small mb-1">Experience</label>
+                            <div class="fw-semibold fs-6 p-3 rounded-3 bg-light">{{ tutor_profile.experience }} year{{ tutor_profile.experience|pluralize }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small mb-1">Location / Area</label>
+                            <div class="fw-semibold fs-6 p-3 rounded-3 bg-light">{{ tutor_profile.location }}</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-muted small mb-1">Availability Schedule</label>
+                            <div class="fw-semibold fs-6 p-3 rounded-3 bg-light">
+                                {{ tutor_profile.availability|default:"Not specified yet (e.g. Weekdays 4-7 PM)" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                    <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-card-text me-2"></i> About Me / Bio</h5>
+                    <div class="p-3 rounded-3 bg-light text-secondary">
+                        {% if tutor_profile.description %}
+                            {{ tutor_profile.description|linebreaks }}
+                        {% else %}
+                            <p class="text-muted mb-0 fst-italic">You haven't written a description yet. Adding a bio helps students learn more about your teaching approach!</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. REVIEWS TAB -->
+            <div class="tab-pane fade" id="tab-reviews" role="tabpanel" aria-labelledby="tab-reviews-btn">
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <div>
+                        <h3 class="fw-bold m-0">Student Reviews & Feedback</h3>
+                        <p class="text-muted small mb-0">Ratings and reviews submitted by your students</p>
+                    </div>
+                    {% if reviews_count %}
+                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fs-6">
+                            ⭐ {{ avg_rating }} / 5.0 ({{ reviews_count }} review{{ reviews_count|pluralize }})
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if reviews %}
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    {% for review in reviews %}
+                    <div class="col">
+                        <div class="card h-100 shadow-sm border-0 rounded-4 p-4 bg-white">
+                            <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 15px;">
+                                        {{ review.reviewer.username|make_list|first|upper }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">{{ review.reviewer.get_full_name|default:review.reviewer.username }}</div>
+                                        <div class="text-muted small">{{ review.created_at|date:"M d, Y" }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-warning">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= review.rating %}
+                                            <i class="bi bi-star-fill"></i>
+                                        {% else %}
+                                            <i class="bi bi-star text-secondary opacity-50"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                    <span class="text-dark small fw-bold ms-1">({{ review.rating }}/5)</span>
+                                </div>
+                            </div>
+                            <p class="text-secondary mt-2 mb-3 fst-italic">"{{ review.comment }}"</p>
+                            {% if review.booking %}
+                                <div class="mt-auto pt-2 border-top text-muted small">
+                                    <i class="bi bi-check2-circle text-success me-1"></i> Completed session on {{ review.booking.date }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white text-muted">
+                    <i class="bi bi-chat-heart fs-1 text-secondary opacity-50 mb-3"></i>
+                    <h5>No Reviews Yet</h5>
+                    <p class="text-muted mb-0">As students complete sessions with you, their ratings and reviews will be displayed here.</p>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
 </div>
-{% else %}
-<div class="alert alert-info rounded-4">You have no booking requests.</div>
-{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Tab switching with URL hash support (#tab-profile, #tab-reviews, #tab-bookings)
+    document.addEventListener("DOMContentLoaded", function() {
+        var hash = window.location.hash;
+        if (hash) {
+            var targetBtn = document.querySelector('button[data-bs-target="' + hash + '"]');
+            if (targetBtn) {
+                var tab = new bootstrap.Tab(targetBtn);
+                tab.show();
+            }
+        }
+    });
+
+    // Client-side Bookings Filter
+    function filterBookings(status, btn) {
+        // Toggle active button styling
+        document.querySelectorAll('.booking-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const items = document.querySelectorAll('#bookings-container .booking-item');
+        let visibleCount = 0;
+
+        items.forEach(item => {
+            const itemStatus = item.getAttribute('data-status');
+            if (status === 'all' || itemStatus === status) {
+                item.style.display = 'block';
+                visibleCount++;
+            } else {
+                item.style.display = 'none';
+            }
+        });
+
+        const noMatchMsg = document.getElementById('no-filter-match');
+        if (noMatchMsg) {
+            noMatchMsg.style.display = (visibleCount === 0) ? 'block' : 'none';
+        }
+    }
+</script>
 {% endblock %}

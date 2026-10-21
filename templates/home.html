@@ -5,9 +5,23 @@
     <div class="col-md-6">
         <h1 class="display-4 fw-bold mb-3" style="color: var(--primary-color);">Find Your Perfect Home Tutor</h1>
         <p class="lead text-muted mb-4">Connect with expert tutors in your area for personalized, one-on-one learning.</p>
-        <div class="d-flex gap-3">
+        <div class="d-flex gap-3 flex-wrap">
             <a href="{% url 'tutors:list' %}" class="btn btn-primary-custom btn-lg px-4 rounded-pill">Search Tutors</a>
-            {% if not user.is_authenticated %}
+            {% if user.is_authenticated %}
+                {% if user.is_student %}
+                    <a href="{% url 'bookings:student_dashboard' %}" class="btn btn-outline-primary btn-lg px-4 rounded-pill">
+                        <i class="bi bi-speedometer2 me-1"></i> My Dashboard
+                    </a>
+                {% elif user.is_tutor %}
+                    <a href="{% url 'bookings:tutor_dashboard' %}" class="btn btn-outline-primary btn-lg px-4 rounded-pill">
+                        <i class="bi bi-speedometer2 me-1"></i> My Dashboard
+                    </a>
+                {% elif user.is_staff or user.is_superuser %}
+                    <a href="/admin/" class="btn btn-outline-primary btn-lg px-4 rounded-pill">
+                        <i class="bi bi-shield-lock me-1"></i> Admin Panel
+                    </a>
+                {% endif %}
+            {% else %}
                 <a href="{% url 'users:tutor_register' %}" class="btn btn-outline-secondary btn-lg px-4 rounded-pill">Become a Tutor</a>
             {% endif %}
         </div>
