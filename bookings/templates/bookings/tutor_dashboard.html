@@ -4,8 +4,22 @@
 
 {% block extra_css %}
 <style>
+    :root {
+        --primary-color: #397DBB;
+        --secondary-color: #6FA8DC;
+        --bg-color: #F4F8FC;
+        --tm-dark: #183B5B;
+        --tm-light: #E8F3FE;
+        --tm-border: #DFEBF7;
+    }
+
+    body {
+        background-color: var(--bg-color);
+    }
+
+    /* Sidebar navigation */
     .tutor-sidebar .nav-link {
-        color: #4b5563;
+        color: #526579;
         font-weight: 500;
         border-radius: 12px;
         padding: 12px 16px;
@@ -13,42 +27,121 @@
         border: none;
         background: transparent;
     }
+
     .tutor-sidebar .nav-link:hover {
-        background-color: #f1f5f9;
-        color: #1e293b;
+        background-color: var(--tm-light);
+        color: var(--tm-dark);
     }
+
     .tutor-sidebar .nav-link.active {
         background-color: var(--primary-color) !important;
         color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        box-shadow: 0 4px 12px rgba(57, 125, 187, 0.20);
     }
+
     .tutor-sidebar .nav-link.active i,
     .tutor-sidebar .nav-link.active span {
         color: #ffffff !important;
     }
+
     .tutor-sidebar .nav-link.active .badge {
         background-color: rgba(255, 255, 255, 0.25) !important;
         color: #ffffff !important;
     }
 
+    /* Cards */
+    .card {
+        border: 1px solid var(--tm-border) !important;
+        box-shadow: 0 4px 16px rgba(35, 75, 115, 0.05) !important;
+    }
+
+    .card h3,
+    .card h5 {
+        color: var(--tm-dark);
+    }
+
+    /* Booking filters */
     .booking-filter-btn {
         border-radius: 20px;
-        padding: 6px 16px;
+        padding: 7px 16px;
         font-size: 0.9rem;
         font-weight: 500;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--tm-border);
         background: #ffffff;
-        color: #4b5563;
-        transition: all 0.2s;
+        color: #526579;
+        transition: all 0.2s ease;
     }
+
     .booking-filter-btn:hover {
-        background: #f8fafc;
-        border-color: #cbd5e1;
+        background: var(--tm-light);
+        border-color: var(--secondary-color);
+        color: var(--tm-dark);
     }
+
     .booking-filter-btn.active {
         background: var(--primary-color);
         border-color: var(--primary-color);
         color: #ffffff;
+    }
+
+    /* Main buttons */
+    .btn-primary-custom {
+        background-color: var(--primary-color) !important;
+        border-color: var(--primary-color) !important;
+        color: #ffffff !important;
+    }
+
+    .btn-primary-custom:hover {
+        background-color: var(--tm-dark) !important;
+        border-color: var(--tm-dark) !important;
+    }
+
+    .btn-outline-primary {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+    .btn-outline-primary:hover {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #ffffff;
+    }
+
+    /* Profile information */
+    .bg-light {
+        background-color: #F0F6FC !important;
+    }
+
+    .text-primary {
+        color: var(--primary-color) !important;
+    }
+
+    /* Section headings */
+    .tab-pane h3 {
+        color: var(--tm-dark);
+        letter-spacing: -0.4px;
+    }
+
+    /* Booking cards */
+    .booking-item .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .booking-item .card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px rgba(35, 75, 115, 0.10) !important;
+    }
+
+    /* Responsive spacing */
+    @media (max-width: 768px) {
+        .tab-pane h3 {
+            font-size: 1.35rem;
+        }
+
+        .booking-filter-btn {
+            padding: 6px 12px;
+            font-size: 0.82rem;
+        }
     }
 </style>
 {% endblock %}
@@ -60,11 +153,13 @@
         <!-- Tutor Profile Summary Card -->
         <div class="card border-0 shadow-sm rounded-4 p-4 text-center mb-3 bg-white">
             {% if tutor_profile.profile_image %}
-                <img src="{{ tutor_profile.profile_image.url }}" alt="{{ user.username }}" class="rounded-circle mx-auto mb-3 shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+            <img src="{{ tutor_profile.profile_image.url }}" alt="{{ user.username }}"
+                class="rounded-circle mx-auto mb-3 shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
             {% else %}
-                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold" style="width: 80px; height: 80px; font-size: 32px;">
-                    {{ user.username|make_list|first|upper }}
-                </div>
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm fw-bold"
+                style="width: 80px; height: 80px; font-size: 32px;">
+                {{ user.username|make_list|first|upper }}
+            </div>
             {% endif %}
             <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
             <div class="mb-2">
@@ -73,25 +168,31 @@
             </div>
             <div class="text-success fw-bold small mb-2">₹{{ tutor_profile.fees_per_hour }}/hour</div>
             {% if avg_rating %}
-                <div>
-                    <span class="badge bg-warning text-dark px-2 py-1 rounded-pill small">
-                        ⭐ {{ avg_rating }} ({{ reviews_count }})
-                    </span>
-                </div>
+            <div>
+                <span class="badge bg-warning text-dark px-2 py-1 rounded-pill small">
+                    ⭐ {{ avg_rating }} ({{ reviews_count }})
+                </span>
+            </div>
             {% endif %}
         </div>
 
         <!-- Sidebar Navigation Menu -->
         <div class="card border-0 shadow-sm rounded-4 p-2 bg-white tutor-sidebar mb-3">
             <div class="nav flex-column nav-pills" id="tutorTab" role="tablist">
-                <button class="nav-link active text-start d-flex justify-content-between align-items-center mb-1" id="tab-bookings-btn" data-bs-toggle="pill" data-bs-target="#tab-bookings" type="button" role="tab" aria-controls="tab-bookings" aria-selected="true">
+                <button class="nav-link active text-start d-flex justify-content-between align-items-center mb-1"
+                    id="tab-bookings-btn" data-bs-toggle="pill" data-bs-target="#tab-bookings" type="button" role="tab"
+                    aria-controls="tab-bookings" aria-selected="true">
                     <span><i class="bi bi-calendar-check me-2 text-primary"></i> Bookings</span>
                     <span class="badge bg-primary rounded-pill">{{ bookings|length }}</span>
                 </button>
-                <button class="nav-link text-start d-flex justify-content-between align-items-center mb-1" id="tab-profile-btn" data-bs-toggle="pill" data-bs-target="#tab-profile" type="button" role="tab" aria-controls="tab-profile" aria-selected="false">
+                <button class="nav-link text-start d-flex justify-content-between align-items-center mb-1"
+                    id="tab-profile-btn" data-bs-toggle="pill" data-bs-target="#tab-profile" type="button" role="tab"
+                    aria-controls="tab-profile" aria-selected="false">
                     <span><i class="bi bi-person-lines-fill me-2 text-info"></i> My Profile</span>
                 </button>
-                <button class="nav-link text-start d-flex justify-content-between align-items-center mb-1" id="tab-reviews-btn" data-bs-toggle="pill" data-bs-target="#tab-reviews" type="button" role="tab" aria-controls="tab-reviews" aria-selected="false">
+                <button class="nav-link text-start d-flex justify-content-between align-items-center mb-1"
+                    id="tab-reviews-btn" data-bs-toggle="pill" data-bs-target="#tab-reviews" type="button" role="tab"
+                    aria-controls="tab-reviews" aria-selected="false">
                     <span><i class="bi bi-star me-2 text-warning"></i> Reviews</span>
                     <span class="badge bg-secondary rounded-pill">{{ reviews_count }}</span>
                 </button>
@@ -105,7 +206,8 @@
         <!-- Quick Profile Actions -->
         <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
             <div class="d-grid gap-2">
-                <a href="{% url 'tutors:detail' tutor_profile.id %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                <a href="{% url 'tutors:detail' tutor_profile.id %}"
+                    class="btn btn-outline-secondary btn-sm rounded-pill">
                     <i class="bi bi-eye me-1"></i> View Public Profile
                 </a>
                 <a href="{% url 'tutors:profile_update' %}" class="btn btn-outline-primary btn-sm rounded-pill">
@@ -188,63 +290,102 @@
                                     <small class="text-muted">{{ booking.student.email|default:"Student" }}</small>
                                 </div>
                                 {% if booking.status == 'pending' %}
-                                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill">Pending</span>
+                                <span class="badge bg-warning text-dark px-3 py-1 rounded-pill">Pending</span>
                                 {% elif booking.status == 'accepted' %}
-                                    <span class="badge bg-success px-3 py-1 rounded-pill">Accepted</span>
+                                <span class="badge bg-success px-3 py-1 rounded-pill">Accepted</span>
                                 {% elif booking.status == 'rejected' %}
-                                    <span class="badge bg-danger px-3 py-1 rounded-pill">Rejected</span>
+                                <span class="badge bg-danger px-3 py-1 rounded-pill">Rejected</span>
                                 {% elif booking.status == 'completed' %}
-                                    <span class="badge bg-info px-3 py-1 rounded-pill">Completed</span>
+                                <span class="badge bg-info px-3 py-1 rounded-pill">Completed</span>
                                 {% endif %}
                             </div>
 
-                            <p class="text-muted small mb-3">Requested on {{ booking.created_at|date:"M d, Y" }}</p>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 mb-2">
+                                <p class="text-muted small mb-0">Requested on {{ booking.created_at|date:"M d, Y" }}</p>
+                                {% if booking.session_count > 1 %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
+                                    <i class="bi bi-arrow-repeat me-1"></i> {{ booking.get_booking_type_display }} ({{ booking.session_count }} Sessions)
+                                </span>
+                                {% else %}
+                                <span class="badge bg-light text-secondary border rounded-pill">
+                                    Single Session
+                                </span>
+                                {% endif %}
+                            </div>
 
-                            <div class="bg-light rounded-3 p-2 mb-3">
+                            <div class="bg-light rounded-3 p-3 mb-3">
                                 <div class="d-flex justify-content-between text-secondary small mb-1">
-                                    <span><i class="bi bi-calendar3 me-1 text-primary"></i> Date:</span>
+                                    <span><i class="bi bi-calendar3 me-1 text-primary"></i> {% if booking.session_count > 1 %}First Session:{% else %}Date:{% endif %}</span>
                                     <strong class="text-dark">{{ booking.date }}</strong>
                                 </div>
-                                <div class="d-flex justify-content-between text-secondary small">
+                                <div class="d-flex justify-content-between text-secondary small mb-1">
                                     <span><i class="bi bi-clock me-1 text-info"></i> Time:</span>
                                     <strong class="text-dark">{{ booking.time }}</strong>
                                 </div>
+                                <div class="d-flex justify-content-between text-secondary small pt-1 border-top">
+                                    <span><i class="bi bi-cash-stack me-1 text-success"></i> Total Fee:</span>
+                                    <strong class="text-success fs-6">₹{{ booking.get_total_price }}</strong>
+                                </div>
+                                
+                                {% if booking.sessions.count > 1 %}
+                                <div class="mt-2 pt-2 border-top">
+                                    <button class="btn btn-link btn-sm p-0 text-decoration-none text-primary d-flex align-items-center justify-content-between w-100" type="button" data-bs-toggle="collapse" data-bs-target="#schedule-{{ booking.id }}">
+                                        <span><i class="bi bi-calendar-week me-1"></i> View All {{ booking.session_count }} Session Dates</span>
+                                        <i class="bi bi-chevron-down small"></i>
+                                    </button>
+                                    <div class="collapse mt-2" id="schedule-{{ booking.id }}">
+                                        <div class="bg-white rounded-3 p-2 border small">
+                                            {% for session in booking.sessions.all %}
+                                            <div class="d-flex justify-content-between align-items-center py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                                                <span class="text-muted">Session {{ session.session_number }}:</span>
+                                                <span class="fw-semibold text-dark">{{ session.date|date:"D, M d, Y" }} at {{ session.time }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
                             </div>
 
                             <div class="mt-auto">
                                 {% if booking.status == 'pending' %}
-                                    <div class="d-flex gap-2">
-                                        <a href="{% url 'bookings:update_status' booking.id 'accepted' %}" class="btn btn-success btn-sm flex-grow-1 rounded-pill">
-                                            <i class="bi bi-check-lg me-1"></i> Accept
-                                        </a>
-                                        <a href="{% url 'bookings:update_status' booking.id 'rejected' %}" class="btn btn-outline-danger btn-sm flex-grow-1 rounded-pill">
-                                            <i class="bi bi-x-lg me-1"></i> Reject
-                                        </a>
-                                    </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'bookings:update_status' booking.id 'accepted' %}"
+                                        class="btn btn-success btn-sm flex-grow-1 rounded-pill">
+                                        <i class="bi bi-check-lg me-1"></i> Accept {% if booking.session_count > 1 %}Package{% else %}Session{% endif %}
+                                    </a>
+                                    <a href="{% url 'bookings:update_status' booking.id 'rejected' %}"
+                                        class="btn btn-outline-danger btn-sm flex-grow-1 rounded-pill">
+                                        <i class="bi bi-x-lg me-1"></i> Reject
+                                    </a>
+                                </div>
                                 {% elif booking.status == 'accepted' %}
-                                    <div class="text-end">
-                                        <a href="{% url 'bookings:update_status' booking.id 'completed' %}" class="btn btn-info btn-sm rounded-pill px-3">
-                                            <i class="bi bi-check2-circle me-1"></i> Mark Completed
-                                        </a>
-                                    </div>
+                                <div class="text-end">
+                                    <a href="{% url 'bookings:update_status' booking.id 'completed' %}"
+                                        class="btn btn-info btn-sm rounded-pill px-3">
+                                        <i class="bi bi-check2-circle me-1"></i> Mark Completed
+                                    </a>
+                                </div>
                                 {% else %}
-                                    <div class="text-muted small text-end">
-                                        Session {{ booking.status|title }}
-                                    </div>
+                                <div class="text-muted small text-end">
+                                    {% if booking.session_count > 1 %}Package{% else %}Session{% endif %} {{ booking.status|title }}
+                                </div>
                                 {% endif %}
                             </div>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
-                <div id="no-filter-match" class="alert alert-light border rounded-4 text-center text-muted p-4 mt-2" style="display: none;">
+                <div id="no-filter-match" class="alert alert-light border rounded-4 text-center text-muted p-4 mt-2"
+                    style="display: none;">
                     No bookings found matching this status filter.
                 </div>
                 {% else %}
                 <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white text-muted">
                     <i class="bi bi-calendar-x fs-1 text-secondary opacity-50 mb-3"></i>
                     <h5>No Booking Requests Yet</h5>
-                    <p class="text-muted mb-0">When students request sessions with you, they will appear here for you to accept or manage.</p>
+                    <p class="text-muted mb-0">When students request sessions with you, they will appear here for you to
+                        accept or manage.</p>
                 </div>
                 {% endif %}
             </div>
@@ -254,20 +395,28 @@
                 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                     <div>
                         <h3 class="fw-bold m-0">My Tutor Profile</h3>
-                        <p class="text-muted small mb-0">Manage how students view your credentials, rates, and schedule</p>
+                        <p class="text-muted small mb-0">Manage how students view your credentials, rates, and schedule
+                        </p>
                     </div>
-                    <div class="d-flex gap-2">
-                        <a href="{% url 'tutors:detail' tutor_profile.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="{% url 'tutors:detail' tutor_profile.id %}"
+                            class="btn btn-outline-secondary btn-sm rounded-pill px-3">
                             <i class="bi bi-eye me-1"></i> View Public Profile
                         </a>
-                        <a href="{% url 'tutors:profile_update' %}" class="btn btn-primary-custom btn-sm rounded-pill px-3">
+                        <a href="{% url 'users:password_change' %}"
+                            class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-shield-lock me-1"></i> Change Password
+                        </a>
+                        <a href="{% url 'tutors:profile_update' %}"
+                            class="btn btn-primary-custom btn-sm rounded-pill px-3">
                             <i class="bi bi-pencil me-1"></i> Edit Profile
                         </a>
                     </div>
                 </div>
 
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-                    <h5 class="fw-bold mb-4 text-primary"><i class="bi bi-person-badge me-2"></i> Teaching Credentials</h5>
+                    <h5 class="fw-bold mb-4 text-primary"><i class="bi bi-person-badge me-2"></i> Teaching Credentials
+                    </h5>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label text-muted small mb-1">Teaching Subject</label>
@@ -298,9 +447,10 @@
                     <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-card-text me-2"></i> About Me / Bio</h5>
                     <div class="p-3 rounded-3 bg-light text-secondary">
                         {% if tutor_profile.description %}
-                            {{ tutor_profile.description|linebreaks }}
+                        {{ tutor_profile.description|linebreaks }}
                         {% else %}
-                            <p class="text-muted mb-0 fst-italic">You haven't written a description yet. Adding a bio helps students learn more about your teaching approach!</p>
+                        <p class="text-muted mb-0 fst-italic">You haven't written a description yet. Adding a bio helps
+                            students learn more about your teaching approach!</p>
                         {% endif %}
                     </div>
                 </div>
@@ -314,9 +464,9 @@
                         <p class="text-muted small mb-0">Ratings and reviews submitted by your students</p>
                     </div>
                     {% if reviews_count %}
-                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fs-6">
-                            ⭐ {{ avg_rating }} / 5.0 ({{ reviews_count }} review{{ reviews_count|pluralize }})
-                        </span>
+                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fs-6">
+                        ⭐ {{ avg_rating }} / 5.0 ({{ reviews_count }} review{{ reviews_count|pluralize }})
+                    </span>
                     {% endif %}
                 </div>
 
@@ -327,7 +477,8 @@
                         <div class="card h-100 shadow-sm border-0 rounded-4 p-4 bg-white">
                             <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 15px;">
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+                                        style="width: 40px; height: 40px; font-size: 15px;">
                                         {{ review.reviewer.username|make_list|first|upper }}
                                     </div>
                                     <div>
@@ -337,20 +488,19 @@
                                 </div>
                                 <div class="text-warning">
                                     {% for i in "12345" %}
-                                        {% if forloop.counter <= review.rating %}
-                                            <i class="bi bi-star-fill"></i>
+                                    {% if forloop.counter <= review.rating %} <i class="bi bi-star-fill"></i>
                                         {% else %}
-                                            <i class="bi bi-star text-secondary opacity-50"></i>
+                                        <i class="bi bi-star text-secondary opacity-50"></i>
                                         {% endif %}
-                                    {% endfor %}
-                                    <span class="text-dark small fw-bold ms-1">({{ review.rating }}/5)</span>
+                                        {% endfor %}
+                                        <span class="text-dark small fw-bold ms-1">({{ review.rating }}/5)</span>
                                 </div>
                             </div>
                             <p class="text-secondary mt-2 mb-3 fst-italic">"{{ review.comment }}"</p>
                             {% if review.booking %}
-                                <div class="mt-auto pt-2 border-top text-muted small">
-                                    <i class="bi bi-check2-circle text-success me-1"></i> Completed session on {{ review.booking.date }}
-                                </div>
+                            <div class="mt-auto pt-2 border-top text-muted small">
+                                <i class="bi bi-check2-circle text-success me-1"></i> Completed session on {{ review.booking.date }}
+                            </div>
                             {% endif %}
                         </div>
                     </div>
@@ -360,7 +510,8 @@
                 <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white text-muted">
                     <i class="bi bi-chat-heart fs-1 text-secondary opacity-50 mb-3"></i>
                     <h5>No Reviews Yet</h5>
-                    <p class="text-muted mb-0">As students complete sessions with you, their ratings and reviews will be displayed here.</p>
+                    <p class="text-muted mb-0">As students complete sessions with you, their ratings and reviews will be
+                        displayed here.</p>
                 </div>
                 {% endif %}
             </div>
@@ -373,7 +524,7 @@
 {% block extra_js %}
 <script>
     // Tab switching with URL hash support (#tab-profile, #tab-reviews, #tab-bookings)
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", function () {
         var hash = window.location.hash;
         if (hash) {
             var targetBtn = document.querySelector('button[data-bs-target="' + hash + '"]');

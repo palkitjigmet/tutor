@@ -1,41 +1,816 @@
 {% extends 'base.html' %}
 
-{% block title %}Register as {{ user_type|title }} - TutorMatch{% endblock %}
+{% block title %}Register as {{ user_type|title }} - Step 1: Email & Password - TutorMatch{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary-color: #397DBB;
+        --secondary-color: #6FA8DC;
+        --bg-color: #F4F8FC;
+        --tm-dark: #183B5B;
+        --tm-light: #E8F3FE;
+        --tm-border: #DFEBF7;
+    }
+
+    body {
+        background: var(--bg-color);
+    }
+
+    .register-page {
+        max-width: 600px;
+        margin: 25px auto 55px;
+        padding: 0 15px;
+    }
+
+    .register-card {
+        background: #fff;
+        border: 1px solid var(--tm-border);
+        border-radius: 24px;
+        box-shadow: 0 10px 30px rgba(24, 59, 91, 0.07);
+        overflow: hidden;
+    }
+
+    .register-header {
+        background: linear-gradient(120deg, #E8F3FE, #F4F8FC);
+        padding: 28px 25px 22px;
+        text-align: center;
+        border-bottom: 1px solid var(--tm-border);
+    }
+
+    .register-icon {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 12px;
+        background: #fff;
+        color: var(--primary-color);
+        border: 1px solid var(--tm-border);
+        border-radius: 18px;
+        font-size: 28px;
+        box-shadow: 0 4px 12px rgba(57, 125, 187, 0.10);
+    }
+
+    .register-title {
+        color: var(--tm-dark);
+        font-weight: 750;
+        font-size: 1.55rem;
+    }
+
+    .step-pill-wrapper {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 15px;
+    }
+
+    .step-pill {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 20px;
+    }
+
+    .step-pill.active {
+        background: var(--primary-color);
+        color: #fff;
+    }
+
+    .step-pill.inactive {
+        background: #fff;
+        color: #64748b;
+        border: 1px solid var(--tm-border);
+    }
+
+    .register-body {
+        padding: 32px 30px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--tm-dark);
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+    }
+
+    .form-control,
+    .input-group-text {
+        border-color: var(--tm-border);
+    }
+
+    .form-control:focus {
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 0.2rem rgba(57, 125, 187, 0.15);
+    }
+
+    .otp-box {
+        background: #F4F8FC;
+        border: 1px dashed var(--secondary-color);
+        border-radius: 16px;
+        padding: 18px;
+        margin: 15px 0;
+        transition: all 0.3s ease;
+    }
+
+    .password-section-wrapper {
+        transition: all 0.3s ease;
+    }
+
+    .password-section-wrapper.locked {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
+    .locked-badge {
+        font-size: 0.78rem;
+        background: #FFF3CD;
+        color: #856404;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+
+    .btn-tm {
+        background: var(--primary-color);
+        border: 1px solid var(--primary-color);
+        color: #fff;
+        font-weight: 600;
+        transition: 0.2s ease;
+    }
+
+    .btn-tm:hover {
+        background: var(--tm-dark);
+        border-color: var(--tm-dark);
+        color: #fff;
+        transform: translateY(-1px);
+    }
+
+    .btn-primary-custom {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .btn-primary-custom:hover {
+        background: var(--tm-dark);
+        border-color: var(--tm-dark);
+        color: #fff;
+    }
+
+    .btn-success {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+    .btn-success:hover {
+        background: var(--tm-dark);
+        border-color: var(--tm-dark);
+    }
+
+    .register-footer {
+        background: #F8FBFE;
+        border-top: 1px solid var(--tm-border);
+        padding: 18px;
+        text-align: center;
+        font-size: 0.9rem;
+    }
+
+    .register-footer a {
+        color: var(--primary-color) !important;
+    }
+
+    .register-footer a:hover {
+        color: var(--tm-dark) !important;
+    }
+
+    #liveAlert {
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 576px) {
+        .register-body {
+            padding: 25px 20px;
+        }
+
+        .register-header {
+            padding: 24px 18px 20px;
+        }
+
+        .step-pill-wrapper {
+            gap: 7px;
+        }
+
+        .step-pill {
+            padding: 6px 10px;
+            font-size: 0.75rem;
+        }
+
+        .register-page {
+            margin-top: 15px;
+        }
+    }
+</style>
+{% endblock %}
+
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="mb-3 mt-3">
-            <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                <i class="bi bi-arrow-left me-1"></i> Back to Home
-            </a>
-        </div>
-        <div class="card shadow border-0 rounded-4 mb-5">
-            <div class="card-body p-5">
-                <h2 class="text-center mb-4 fw-bold" style="color: var(--primary-color);">
-                    Join as a {% if user_type == 'student' %}Student{% else %}Tutor{% endif %}
-                </h2>
-                <form method="post">
-                    {% csrf_token %}
-                    {% for field in form %}
-                        <div class="mb-3">
-                            {{ field.label_tag }}
-                            {{ field }}
-                            {% if field.help_text %}
-                                <small class="form-text text-muted">{{ field.help_text }}</small>
-                            {% endif %}
-                            {% for error in field.errors %}
-                                <div class="text-danger small">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-                    {% endfor %}
-                    <button type="submit" class="btn btn-primary-custom w-100 py-2 mt-3 rounded-pill">Create Account</button>
-                </form>
-                <div class="text-center mt-4">
-                    <p class="text-muted">Already have an account? <a href="{% url 'users:login' %}" class="text-decoration-none">Log In</a></p>
-                </div>
-            </div>
-        </div>
+<div class="register-page">
+
+    <div class="mb-3">
+        <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Home
+        </a>
     </div>
+    <div id="registrationData" data-verified="{{ is_verified|yesno:'true,false' }}" hidden>
+    </div>
+
+    <div class="register-card">
+
+        <!-- HEADER -->
+        <div class="register-header">
+
+            <div class="register-icon">
+                {% if user_type == 'student' %}
+                <i class="bi bi-mortarboard"></i>
+                {% else %}
+                <i class="bi bi-person-workspace"></i>
+                {% endif %}
+            </div>
+
+            <h2 class="register-title mb-1">
+                Join as a {% if user_type == 'student' %}Student{% else %}Tutor{% endif %}
+            </h2>
+
+            <p class="text-muted small mb-0">
+                Step 1: Verify your email and set up your login password
+            </p>
+
+            <div class="step-pill-wrapper">
+                <span class="step-pill active">
+                    <i class="bi bi-1-circle me-1"></i> Email & Password
+                </span>
+
+                <span class="step-pill inactive">
+                    <i class="bi bi-2-circle me-1"></i> Profile Setup
+                </span>
+            </div>
+
+        </div>
+
+
+        <!-- FORM BODY -->
+        <div class="register-body">
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger rounded-3 py-2 px-3 small mb-3">
+                {% for error in form.non_field_errors %}
+                <div>
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    {{ error }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- LIVE STATUS ALERT -->
+            <div id="liveAlert" class="alert rounded-3 py-2 px-3 small mb-3" role="alert" aria-live="polite"
+                style="display: none;">
+            </div>
+
+
+            <form method="post" id="step1Form">
+                {% csrf_token %}
+
+                <!-- EMAIL FIELD -->
+                <div class="mb-3">
+
+                    <label class="form-label" for="id_email">
+                        Gmail / Email Address
+                        <span class="text-danger">*</span>
+                    </label>
+
+                    <div class="input-group">
+
+                        <span class="input-group-text bg-white border-end-0 text-muted rounded-start-3">
+                            <i class="bi bi-envelope"></i>
+                        </span>
+
+                        {{ form.email }}
+
+                        <button type="button" class="btn btn-primary-custom px-3 rounded-end-3" id="sendOtpBtn"
+                            onclick="handleSendOtp()">
+
+                            <span id="sendOtpBtnText">
+                                <i class="bi bi-send me-1"></i> Send OTP
+                            </span>
+
+                            <span id="sendOtpSpinner" class="spinner-border spinner-border-sm" style="display: none;">
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                    {% if form.email.help_text %}
+                    <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                        {{ form.email.help_text }}
+                    </small>
+                    {% endif %}
+
+                    {% for error in form.email.errors %}
+                    <div class="text-danger small mt-1">
+                        <i class="bi bi-x-circle me-1"></i>{{ error }}
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- OTP VERIFICATION BOX -->
+                <div class="otp-box" id="otpBox">
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+
+                        <label class="form-label mb-0 small fw-bold" style="color: var(--tm-dark);">
+                            <i class="bi bi-shield-check me-1"></i>
+                            Enter 6-Digit Verification Code
+                        </label>
+
+                        <span class="badge bg-light text-muted border" id="otpTimerBadge" style="display: none;">
+                            <i class="bi bi-clock me-1"></i>
+                            <span id="timerCount">60</span>s
+                        </span>
+
+                    </div>
+
+                    <div class="input-group">
+
+                        <input type="text" id="otp_input" maxlength="6" inputmode="numeric" pattern="[0-9]{6}"
+                            autocomplete="one-time-code"
+                            class="form-control form-control-lg text-center fw-bold rounded-start-3"
+                            placeholder="------" aria-label="Six-digit verification code"
+                            style="letter-spacing: 5px; font-size: 1.25rem;">
+
+                        <button type="button" class="btn btn-success px-4 rounded-end-3 fw-semibold" id="verifyOtpBtn"
+                            onclick="handleVerifyOtp()">
+
+                            <span id="verifyOtpBtnText">
+                                <i class="bi bi-check-lg me-1"></i> Verify OTP
+                            </span>
+
+                            <span id="verifyOtpSpinner" class="spinner-border spinner-border-sm" style="display: none;">
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                    <small class="text-muted d-block mt-2" style="font-size: 0.75rem;">
+                        Enter the 6-digit code sent to your email.
+                        Check your spam/junk folder if you cannot find it.
+                    </small>
+
+                </div>
+
+
+                <!-- VERIFIED SUCCESS BADGE -->
+                <div id="verifiedBadge"
+                    class="alert alert-success rounded-3 py-2 px-3 small mb-3 align-items-center justify-content-between"
+                    style="display: none;">
+
+                    <div>
+                        <i class="bi bi-patch-check-fill text-success me-2 fs-6"></i>
+
+                        <strong id="verifiedEmailText">
+                            Email Verified: {{ verified_email }}
+                        </strong>
+                    </div>
+
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-muted"
+                        onclick="changeEmail()">
+                        Change
+                    </button>
+
+                </div>
+
+
+                <!-- PASSWORD SECTION -->
+                <div class="password-section-wrapper {% if not is_verified %}locked{% endif %}" id="passwordSection">
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+
+                        <span class="fw-bold" style="font-size: 0.95rem; color: var(--tm-dark);">
+                            <i class="bi bi-lock-fill me-1" style="color: var(--primary-color);"></i>
+                            Create Login Password
+                        </span>
+
+                        <span class="locked-badge" id="passwordLockBadge">
+                            <i class="bi bi-lock me-1"></i>
+                            Unlocks after OTP
+                        </span>
+
+                    </div>
+
+
+                    <!-- PASSWORD -->
+                    <div class="mb-3">
+
+                        <label class="form-label" for="id_password">
+                            New Password <span class="text-danger">*</span>
+                        </label>
+
+                        {{ form.password }}
+
+                        {% if form.password.help_text %}
+                        <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                            {{ form.password.help_text }}
+                        </small>
+                        {% endif %}
+
+                        {% for error in form.password.errors %}
+                        <div class="text-danger small mt-1">
+                            <i class="bi bi-x-circle me-1"></i>{{ error }}
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+
+                    <!-- CONFIRM PASSWORD -->
+                    <div class="mb-4">
+
+                        <label class="form-label" for="id_confirm_password">
+                            Confirm Password <span class="text-danger">*</span>
+                        </label>
+
+                        {{ form.confirm_password }}
+
+                        {% if form.confirm_password.help_text %}
+                        <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                            {{ form.confirm_password.help_text }}
+                        </small>
+                        {% endif %}
+
+                        {% for error in form.confirm_password.errors %}
+                        <div class="text-danger small mt-1">
+                            <i class="bi bi-x-circle me-1"></i>{{ error }}
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+
+                    <!-- CONTINUE BUTTON -->
+                    <button type="submit" class="btn btn-tm w-100 rounded-pill py-3" id="submitBtn" disabled>
+                        Continue to Profile Setup
+                        <i class="bi bi-arrow-right ms-2"></i>
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- FOOTER -->
+        <div class="register-footer">
+
+            <p class="text-muted mb-1">Already have an account?</p>
+
+            <a href="{% url 'users:login' %}" class="fw-semibold text-decoration-none">
+                Log In to Your Account
+                <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+
+        </div>
+
+    </div>
+
 </div>
+
+
+<script>
+    let isEmailVerified = document.getElementById('registrationData').dataset.verified === 'true';
+
+
+    // CSRF COOKIE
+    function getCookie(name) {
+        let cookieValue = null;
+
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(
+                        cookie.substring(name.length + 1)
+                    );
+                    break;
+                }
+            }
+        }
+
+        return cookieValue;
+    }
+
+
+    // SAFE ALERT MESSAGE
+    function showAlert(type, message) {
+        const alertBox = document.getElementById('liveAlert');
+
+        alertBox.className =
+            'alert alert-' + type + ' rounded-3 py-2 px-3 small mb-3';
+
+        alertBox.textContent = message;
+        alertBox.style.display = 'block';
+    }
+
+
+    function hideAlert() {
+        document.getElementById('liveAlert').style.display = 'none';
+    }
+
+
+    // SEND OTP
+    async function handleSendOtp() {
+        const emailInput = document.getElementById('id_email');
+        const email = emailInput.value.trim();
+
+        if (!email || !email.includes('@')) {
+            showAlert(
+                'warning',
+                'Please enter a valid Gmail / email address.'
+            );
+
+            emailInput.focus();
+            return;
+        }
+
+        const btnText = document.getElementById('sendOtpBtnText');
+        const spinner = document.getElementById('sendOtpSpinner');
+        const sendBtn = document.getElementById('sendOtpBtn');
+
+        sendBtn.disabled = true;
+        btnText.style.display = 'none';
+        spinner.style.display = 'inline-block';
+
+        hideAlert();
+
+        try {
+            const response = await fetch("{% url 'users:send_otp' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    email: email
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showAlert('success', data.message);
+
+                document.getElementById('otpBox').style.display = 'block';
+                document.getElementById('otp_input').focus();
+
+                startCooldown(60);
+
+            } else {
+                showAlert(
+                    'danger',
+                    data.message || 'Could not send the OTP. Please try again.'
+                );
+
+                sendBtn.disabled = false;
+            }
+
+        } catch (err) {
+            console.error('Send OTP error:', err);
+
+            showAlert(
+                'danger',
+                'A network error occurred. Please try again.'
+            );
+
+            sendBtn.disabled = false;
+
+        } finally {
+            btnText.style.display = 'inline';
+            spinner.style.display = 'none';
+        }
+    }
+
+
+    // VERIFY OTP
+    async function handleVerifyOtp() {
+        const email = document.getElementById('id_email').value.trim();
+        const otpInput = document.getElementById('otp_input');
+        const otp = otpInput.value.trim();
+
+        if (!/^\d{6}$/.test(otp)) {
+            showAlert(
+                'warning',
+                'Please enter a valid 6-digit numeric OTP code.'
+            );
+
+            otpInput.focus();
+            return;
+        }
+
+        const btnText = document.getElementById('verifyOtpBtnText');
+        const spinner = document.getElementById('verifyOtpSpinner');
+        const verifyBtn = document.getElementById('verifyOtpBtn');
+
+        verifyBtn.disabled = true;
+        btnText.style.display = 'none';
+        spinner.style.display = 'inline-block';
+
+        hideAlert();
+
+        try {
+            const response = await fetch("{% url 'users:verify_otp' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    email: email,
+                    otp: otp
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showAlert('success', data.message);
+                unlockPasswordSection(email);
+
+            } else {
+                showAlert(
+                    'danger',
+                    data.message || 'OTP verification failed. Please try again.'
+                );
+
+                verifyBtn.disabled = false;
+            }
+
+        } catch (err) {
+            console.error('Verify OTP error:', err);
+
+            showAlert(
+                'danger',
+                'Verification failed because of a network error. Please try again.'
+            );
+
+            verifyBtn.disabled = false;
+
+        } finally {
+            btnText.style.display = 'inline';
+            spinner.style.display = 'none';
+        }
+    }
+
+
+    // UNLOCK PASSWORD SECTION AFTER VERIFICATION
+    function unlockPasswordSection(email) {
+        isEmailVerified = true;
+
+        document.getElementById('otpBox').style.display = 'none';
+        document.getElementById('verifiedBadge').style.display = 'flex';
+
+        document.getElementById('verifiedEmailText').textContent =
+            'Email Verified: ' + email;
+
+        document.getElementById('id_email').readOnly = true;
+        document.getElementById('sendOtpBtn').style.display = 'none';
+
+        const passSection = document.getElementById('passwordSection');
+
+        passSection.classList.remove('locked');
+
+        document.getElementById('passwordLockBadge').style.display = 'none';
+
+        const p1 = document.getElementById('id_password');
+        const p2 = document.getElementById('id_confirm_password');
+        const submitBtn = document.getElementById('submitBtn');
+
+        p1.disabled = false;
+        p2.disabled = false;
+        submitBtn.disabled = false;
+
+        p1.focus();
+    }
+
+
+    // CHANGE EMAIL
+    function changeEmail() {
+        isEmailVerified = false;
+
+        const emailInput = document.getElementById('id_email');
+
+        emailInput.readOnly = false;
+        emailInput.focus();
+
+        document.getElementById('sendOtpBtn').style.display = 'block';
+        document.getElementById('sendOtpBtn').disabled = false;
+
+        document.getElementById('verifiedBadge').style.display = 'none';
+        document.getElementById('otpBox').style.display = 'none';
+
+        const passSection = document.getElementById('passwordSection');
+
+        passSection.classList.add('locked');
+
+        document.getElementById('passwordLockBadge').style.display = 'inline-block';
+
+        document.getElementById('id_password').disabled = true;
+        document.getElementById('id_confirm_password').disabled = true;
+        document.getElementById('submitBtn').disabled = true;
+
+        document.getElementById('otp_input').value = '';
+
+        clearInterval(cooldownTimer);
+
+        document.getElementById('otpTimerBadge').style.display = 'none';
+
+        document.getElementById('sendOtpBtnText').innerHTML =
+            '<i class="bi bi-send me-1"></i> Send OTP';
+
+        hideAlert();
+    }
+
+
+    // OTP RESEND COOLDOWN
+    function startCooldown(seconds) {
+        const timerBadge = document.getElementById('otpTimerBadge');
+        const timerCount = document.getElementById('timerCount');
+        const sendBtn = document.getElementById('sendOtpBtn');
+
+        timerBadge.style.display = 'inline-block';
+        sendBtn.disabled = true;
+
+        let remaining = seconds;
+
+        timerCount.textContent = remaining;
+
+        clearInterval(cooldownTimer);
+
+        cooldownTimer = setInterval(() => {
+            remaining--;
+
+            timerCount.textContent = remaining;
+
+            if (remaining <= 0) {
+                clearInterval(cooldownTimer);
+
+                timerBadge.style.display = 'none';
+                sendBtn.disabled = false;
+
+                document.getElementById('sendOtpBtnText').innerHTML =
+                    '<i class="bi bi-arrow-repeat me-1"></i> Resend OTP';
+            }
+
+        }, 1000);
+    }
+
+
+    // ONLY ALLOW NUMBERS IN OTP INPUT
+    document.getElementById('otp_input').addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+
+    // INITIAL PAGE SETUP
+    document.addEventListener('DOMContentLoaded', () => {
+        const password1 = document.getElementById('id_password');
+        const password2 = document.getElementById('id_confirm_password');
+        const submitBtn = document.getElementById('submitBtn');
+        const lockBadge = document.getElementById('passwordLockBadge');
+
+        if (isEmailVerified) {
+            unlockPasswordSection(
+                document.getElementById('id_email').value
+            );
+        } else {
+            document.getElementById('otpBox').style.display = 'block';
+            document.getElementById('verifiedBadge').style.display = 'none';
+
+            password1.disabled = true;
+            password2.disabled = true;
+            submitBtn.disabled = true;
+
+            lockBadge.style.display = 'inline-block';
+        }
+    });
+</script>
+
 {% endblock %}

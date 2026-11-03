@@ -1,21 +1,132 @@
 {% extends 'base.html' %}
 
 {% block title %}Book Session with {{ tutor.user.get_full_name|default:tutor.user.username }} - TutorMatch{% endblock %}
-
 {% block extra_css %}
 <style>
+    :root {
+        --primary-color: #397DBB;
+        --secondary-color: #6FA8DC;
+        --bg-color: #F4F8FC;
+        --tm-dark: #183B5B;
+        --tm-light: #E8F3FE;
+        --tm-border: #DFEBF7;
+    }
+
+    body {
+        background-color: var(--bg-color);
+    }
+
+    /* General cards */
+    .card {
+        border: 1px solid var(--tm-border) !important;
+        box-shadow: 0 4px 16px rgba(35, 75, 115, 0.05) !important;
+    }
+
+    /* Tutor information card */
+    .card h4 {
+        color: var(--tm-dark);
+    }
+
+    /* Booking mode selection */
     .booking-mode-card {
         cursor: pointer;
         transition: all 0.2s ease;
-        border: 2px solid #e2e8f0;
+        border: 2px solid var(--tm-border) !important;
+        background-color: #ffffff;
     }
+
     .booking-mode-card:hover {
-        border-color: var(--secondary-color);
-        background-color: #f8fafc;
+        border-color: var(--secondary-color) !important;
+        background-color: #F4F9FE;
+        transform: translateY(-3px);
     }
+
     .booking-mode-card.active {
+        border-color: var(--primary-color) !important;
+        background-color: var(--tm-light);
+        box-shadow: 0 4px 12px rgba(57, 125, 187, 0.12) !important;
+    }
+
+    .booking-mode-card h6 {
+        color: var(--tm-dark);
+    }
+
+    /* Form fields */
+    .form-control,
+    .form-select {
+        border: 1px solid var(--tm-border);
+        background-color: #ffffff;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 0.2rem rgba(57, 125, 187, 0.15);
+    }
+
+    .form-label {
+        color: var(--tm-dark);
+    }
+
+    /* Price estimate */
+    .card.bg-light {
+        background-color: var(--tm-light) !important;
+        border: 1px solid var(--tm-border) !important;
+    }
+
+    #total_price_display {
+        color: #23845B !important;
+    }
+
+    /* Buttons */
+    .btn-primary-custom,
+    .btn-primary {
+        background-color: var(--primary-color) !important;
+        border-color: var(--primary-color) !important;
+        color: #ffffff !important;
+    }
+
+    .btn-primary-custom:hover,
+    .btn-primary:hover {
+        background-color: var(--tm-dark) !important;
+        border-color: var(--tm-dark) !important;
+    }
+
+    .btn-outline-primary {
+        color: var(--primary-color);
         border-color: var(--primary-color);
-        background-color: #eef2ff;
+    }
+
+    .btn-outline-primary:hover {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #ffffff;
+    }
+
+    .text-primary {
+        color: var(--primary-color) !important;
+    }
+
+    /* Recurring session preview */
+    #recurring_preview {
+        background-color: #F0F6FC !important;
+        border-color: var(--tm-border) !important;
+        color: #526579 !important;
+    }
+
+    #recurring_preview strong {
+        color: var(--tm-dark);
+    }
+
+    /* Responsive layout */
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1.25rem !important;
+        }
+
+        .booking-mode-card {
+            padding: 1rem !important;
+        }
     }
 </style>
 {% endblock %}
@@ -36,11 +147,13 @@
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 {% if tutor.profile_image %}
-                    <img src="{{ tutor.profile_image.url }}" alt="{{ tutor.user.username }}" class="rounded-circle" style="width: 70px; height: 70px; object-fit: cover;">
+                <img src="{{ tutor.profile_image.url }}" alt="{{ tutor.user.username }}" class="rounded-circle"
+                    style="width: 70px; height: 70px; object-fit: cover;">
                 {% else %}
-                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 70px; height: 70px;">
-                        {{ tutor.user.username|make_list|first|upper }}
-                    </div>
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4"
+                    style="width: 70px; height: 70px;">
+                    {{ tutor.user.username|make_list|first|upper }}
+                </div>
                 {% endif %}
                 <div class="flex-grow-1">
                     <h4 class="fw-bold mb-1">{{ tutor.user.get_full_name|default:tutor.user.username }}</h4>
@@ -55,36 +168,41 @@
                 </a>
             </div>
             {% if tutor.availability %}
-                <div class="mt-3 pt-2 border-top text-muted small">
-                    <i class="bi bi-clock me-1 text-info"></i> <strong>Tutor's Typical Availability:</strong> {{ tutor.availability }}
-                </div>
+            <div class="mt-3 pt-2 border-top text-muted small">
+                <i class="bi bi-clock me-1 text-info"></i> <strong>Tutor's Typical Availability:</strong> {{ tutor.availability }}
+            </div>
             {% endif %}
         </div>
 
         <!-- Booking Form Card -->
         <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
             <div class="card-body p-4 p-md-5">
-                <h3 class="fw-bold mb-2 text-center" style="color: var(--primary-color);">Choose Your Booking Option</h3>
-                <p class="text-center text-muted small mb-4">Book a single trial lesson or schedule multiple recurring sessions</p>
+                <h3 class="fw-bold mb-2 text-center" style="color: var(--primary-color);">Choose Your Booking Option
+                </h3>
+                <p class="text-center text-muted small mb-4">Book a single trial lesson or schedule multiple recurring
+                    sessions</p>
 
                 <!-- Mode Selector Cards -->
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
-                        <div class="card booking-mode-card active rounded-4 p-3 text-center h-100" id="mode-single-btn" onclick="selectMode('single')">
+                        <div class="card booking-mode-card active rounded-4 p-3 text-center h-100" id="mode-single-btn"
+                            onclick="selectMode('single')">
                             <i class="bi bi-calendar-event fs-3 text-primary mb-2"></i>
                             <h6 class="fw-bold mb-1">Single Session</h6>
                             <p class="text-muted small mb-0">1 lesson for a specific day</p>
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <div class="card booking-mode-card rounded-4 p-3 text-center h-100" id="mode-recurring-btn" onclick="selectMode('recurring')">
+                        <div class="card booking-mode-card rounded-4 p-3 text-center h-100" id="mode-recurring-btn"
+                            onclick="selectMode('recurring')">
                             <i class="bi bi-arrow-repeat fs-3 text-success mb-2"></i>
                             <h6 class="fw-bold mb-1">Weekly Package</h6>
                             <p class="text-muted small mb-0">2 to 8 consecutive weekly lessons</p>
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <div class="card booking-mode-card rounded-4 p-3 text-center h-100" id="mode-custom-btn" onclick="selectMode('custom')">
+                        <div class="card booking-mode-card rounded-4 p-3 text-center h-100" id="mode-custom-btn"
+                            onclick="selectMode('custom')">
                             <i class="bi bi-calendar-week fs-3 text-warning mb-2"></i>
                             <h6 class="fw-bold mb-1">Custom Dates</h6>
                             <p class="text-muted small mb-0">Pick distinct dates & times</p>
@@ -101,11 +219,13 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Session Date</label>
-                                <input type="date" name="date" id="single_date" class="form-control form-control-lg rounded-3" required>
+                                <input type="date" name="date" id="single_date"
+                                    class="form-control form-control-lg rounded-3" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Start Time</label>
-                                <input type="time" name="time" id="single_time" class="form-control form-control-lg rounded-3" required>
+                                <input type="time" name="time" id="single_time"
+                                    class="form-control form-control-lg rounded-3" required>
                             </div>
                         </div>
                     </div>
@@ -115,15 +235,18 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">First Session Date</label>
-                                <input type="date" name="recurring_start_date" id="recurring_start_date" class="form-control form-control-lg rounded-3">
+                                <input type="date" name="recurring_start_date" id="recurring_start_date"
+                                    class="form-control form-control-lg rounded-3">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Weekly Time</label>
-                                <input type="time" name="recurring_time" id="recurring_time" class="form-control form-control-lg rounded-3">
+                                <input type="time" name="recurring_time" id="recurring_time"
+                                    class="form-control form-control-lg rounded-3">
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Number of Weekly Sessions</label>
-                                <select name="session_count" id="session_count_select" class="form-select form-select-lg rounded-3" onchange="updatePrice()">
+                                <select name="session_count" id="session_count_select"
+                                    class="form-select form-select-lg rounded-3" onchange="updatePrice()">
                                     <option value="2">2 Sessions (2 Weeks)</option>
                                     <option value="3">3 Sessions (3 Weeks)</option>
                                     <option value="4" selected>4 Sessions (1 Month - Recommended)</option>
@@ -132,7 +255,8 @@
                                 </select>
                             </div>
                         </div>
-                        <div id="recurring_preview" class="alert alert-light border rounded-3 mt-3 small text-muted" style="display: none;">
+                        <div id="recurring_preview" class="alert alert-light border rounded-3 mt-3 small text-muted"
+                            style="display: none;">
                             <!-- Dynamically populated dates -->
                         </div>
                     </div>
@@ -143,28 +267,35 @@
                         <div id="custom-slots-container">
                             <div class="row g-2 mb-2 slot-row">
                                 <div class="col-6">
-                                    <input type="date" name="custom_dates[]" class="form-control rounded-3" placeholder="Date">
+                                    <input type="date" name="custom_dates[]" class="form-control rounded-3"
+                                        placeholder="Date">
                                 </div>
                                 <div class="col-5">
-                                    <input type="time" name="custom_times[]" class="form-control rounded-3" placeholder="Time">
+                                    <input type="time" name="custom_times[]" class="form-control rounded-3"
+                                        placeholder="Time">
                                 </div>
                                 <div class="col-1 d-flex align-items-center">
-                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle"
+                                        onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
                                 </div>
                             </div>
                             <div class="row g-2 mb-2 slot-row">
                                 <div class="col-6">
-                                    <input type="date" name="custom_dates[]" class="form-control rounded-3" placeholder="Date">
+                                    <input type="date" name="custom_dates[]" class="form-control rounded-3"
+                                        placeholder="Date">
                                 </div>
                                 <div class="col-5">
-                                    <input type="time" name="custom_times[]" class="form-control rounded-3" placeholder="Time">
+                                    <input type="time" name="custom_times[]" class="form-control rounded-3"
+                                        placeholder="Time">
                                 </div>
                                 <div class="col-1 d-flex align-items-center">
-                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle"
+                                        onclick="removeSlot(this)" title="Remove slot"><i class="bi bi-x"></i></button>
                                 </div>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill mt-2" onclick="addSlot()">
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill mt-2"
+                            onclick="addSlot()">
                             <i class="bi bi-plus-lg me-1"></i> Add Another Session Date
                         </button>
                     </div>
@@ -187,7 +318,8 @@
                         <button type="submit" class="btn btn-primary-custom flex-grow-1 py-3 rounded-pill fw-semibold">
                             <i class="bi bi-send me-1"></i> Send Booking Request
                         </button>
-                        <a href="{% url 'tutors:detail' tutor.pk %}" class="btn btn-outline-secondary px-4 py-3 rounded-pill">Cancel</a>
+                        <a href="{% url 'tutors:detail' tutor.pk %}"
+                            class="btn btn-outline-secondary px-4 py-3 rounded-pill">Cancel</a>
                     </div>
                 </form>
             </div>

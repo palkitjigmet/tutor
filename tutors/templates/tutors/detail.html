@@ -2,113 +2,491 @@
 
 {% block title %}{{ tutor.user.get_full_name|default:tutor.user.username }} - TutorMatch{% endblock %}
 
+{% block extra_css %}
+<style>
+    :root {
+        --tm-blue: #397DBB;
+        --tm-dark: #183B5B;
+        --tm-light: #E8F3FE;
+        --tm-border: #DFEBF7;
+    }
+
+    body {
+        background: var(--tm-light);
+    }
+
+    .navbar-custom {
+        background: white !important;
+        border-bottom: 1px solid var(--tm-border);
+    }
+
+    .navbar-custom .navbar-brand,
+    .navbar-custom .nav-link {
+        color: var(--tm-dark) !important;
+    }
+
+    .profile-page {
+        padding-top: 15px;
+        padding-bottom: 45px;
+    }
+
+    .profile-card,
+    .content-card {
+        background: white;
+        border: 1px solid var(--tm-border);
+        border-radius: 22px;
+    }
+
+    .profile-card {
+        overflow: hidden;
+    }
+
+    .profile-cover {
+        height: 125px;
+        background: linear-gradient(120deg, #BBDCF9, #E6F2FE);
+    }
+
+    .profile-content {
+        padding: 0 25px 28px;
+        margin-top: -65px;
+    }
+
+    .profile-avatar {
+        width: 130px;
+        height: 130px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 5px solid white;
+        background: #DCEEFE;
+    }
+
+    .profile-initial {
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        border: 5px solid white;
+        background: #DCEEFE;
+        color: var(--tm-blue);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 48px;
+        font-weight: 800;
+    }
+
+    .profile-name {
+        color: var(--tm-dark);
+        font-weight: 800;
+    }
+
+    .subject-pill {
+        display: inline-block;
+        background: #E8F3FE;
+        color: var(--tm-blue);
+        padding: 7px 15px;
+        border-radius: 30px;
+        font-weight: 650;
+        font-size: 0.9rem;
+    }
+
+    .fee-box {
+        background: #F0F8FF;
+        border: 1px solid #DCEBFA;
+        border-radius: 17px;
+        padding: 17px;
+        text-align: center;
+    }
+
+    .fee-value {
+        color: #27845C;
+        font-size: 1.7rem;
+        font-weight: 800;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        padding: 15px 0;
+        border-bottom: 1px solid #EDF2F7;
+    }
+
+    .detail-item:last-child {
+        border-bottom: 0;
+    }
+
+    .detail-icon {
+        width: 39px;
+        height: 39px;
+        min-width: 39px;
+        background: #E8F3FE;
+        color: var(--tm-blue);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 1.1rem;
+    }
+
+    .detail-label {
+        color: #8294A5;
+        font-size: 0.8rem;
+    }
+
+    .detail-value {
+        color: var(--tm-dark);
+        font-weight: 650;
+    }
+
+    .section-title {
+        color: var(--tm-dark);
+        font-weight: 800;
+    }
+
+    .content-card {
+        padding: 27px;
+    }
+
+    .about-text {
+        color: #61788D;
+        line-height: 1.85;
+    }
+
+    .rating-summary {
+        background: #FFF6DF;
+        color: #926900;
+        padding: 9px 15px;
+        border-radius: 30px;
+        font-weight: 750;
+    }
+
+    .review-card {
+        background: #F5F9FE;
+        border: 1px solid #E7EFF8;
+        border-radius: 17px;
+        padding: 19px;
+    }
+
+    .review-avatar {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        background: #DCEEFE;
+        color: var(--tm-blue);
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 800;
+    }
+
+    .review-stars {
+        color: #E7A817;
+    }
+
+    .btn-tm {
+        background: var(--tm-blue);
+        border-color: var(--tm-blue);
+        color: white;
+    }
+
+    .btn-tm:hover {
+        background: #28669F;
+        border-color: #28669F;
+        color: white;
+    }
+
+    .empty-reviews {
+        background: #F5F9FE;
+        border-radius: 17px;
+        padding: 35px 20px;
+    }
+
+    .footer {
+        background: #183B5B !important;
+        color: #E8F3FE !important;
+    }
+
+    @media(max-width:767px) {
+        .content-card {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+
 {% block content %}
-<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        {% if user.is_authenticated and user.is_student %}
-            <a href="{% url 'bookings:student_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
-            </a>
-        {% elif user.is_authenticated and user.is_tutor %}
-            <a href="{% url 'bookings:tutor_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
-            </a>
-        {% endif %}
-        <a href="{% url 'tutors:list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 ms-1">
-            <i class="bi bi-search me-1"></i> Browse All Tutors
-        </a>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-4 mb-4">
-        <div class="card shadow-sm border-0 rounded-4 text-center p-4">
-            {% if tutor.profile_image %}
-                <img src="{{ tutor.profile_image.url }}" alt="{{ tutor.user.username }}" class="rounded-circle img-fluid mx-auto mb-3" style="width: 150px; height: 150px; object-fit: cover;">
-            {% else %}
-                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 150px; height: 150px; font-size: 48px;">
-                    {{ tutor.user.username|make_list|first|upper }}
-                </div>
-            {% endif %}
-            <h3 class="fw-bold">{{ tutor.user.get_full_name|default:tutor.user.username }}</h3>
-            <p class="text-muted">{{ tutor.subject }}</p>
-            
-            <ul class="list-group list-group-flush text-start mt-3">
-                <li class="list-group-item bg-transparent"><i class="bi bi-cash text-success"></i> <strong>Fees:</strong> ₹{{ tutor.fees_per_hour }}/hr</li>
-                <li class="list-group-item bg-transparent"><i class="bi bi-briefcase text-primary"></i> <strong>Experience:</strong> {{ tutor.experience }} years</li>
-                <li class="list-group-item bg-transparent"><i class="bi bi-geo-alt text-danger"></i> <strong>Location:</strong> {{ tutor.location }}</li>
-                {% if tutor.availability %}
-                    <li class="list-group-item bg-transparent"><i class="bi bi-clock text-info"></i> <strong>Availability:</strong> {{ tutor.availability }}</li>
-                {% endif %}
-            </ul>
-            
+<div class="container profile-page">
+
+    <!-- NAVIGATION -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+
+        <div>
             {% if user.is_authenticated and user.is_student %}
-                <a href="{% url 'bookings:create' tutor.id %}" class="btn btn-primary-custom w-100 rounded-pill mt-4 py-2 fw-semibold">
-                    <i class="bi bi-calendar-plus me-1"></i> Book a Session / Package
-                </a>
-            {% elif not user.is_authenticated %}
-                <a href="{% url 'users:login' %}" class="btn btn-outline-secondary w-100 rounded-pill mt-4 py-2">
-                    <i class="bi bi-box-arrow-in-right me-1"></i> Log in to Book
-                </a>
+            <a href="{% url 'bookings:student_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+            {% elif user.is_authenticated and user.is_tutor %}
+            <a href="{% url 'bookings:tutor_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
             {% endif %}
-        </div>
-    </div>
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0 rounded-4 p-4">
-            <h4 class="fw-bold mb-3">About the Tutor</h4>
-            <p>{{ tutor.description|linebreaks }}</p>
-        </div>
-        
-        <!-- Reviews section -->
-        <div class="card shadow-sm border-0 rounded-4 p-4 mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                <h4 class="fw-bold m-0">Student Reviews</h4>
-                {% if reviews_count %}
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fs-6">
-                            <i class="bi bi-star-fill text-dark me-1"></i> {{ average_rating|floatformat:1 }} / 5.0
-                        </span>
-                        <span class="text-muted small">({{ reviews_count }} review{{ reviews_count|pluralize }})</span>
-                    </div>
-                {% endif %}
-            </div>
 
-            {% if reviews %}
-                <div class="d-flex flex-column gap-3">
-                    {% for review in reviews %}
-                        <div class="p-3 rounded-4 bg-light border-0">
-                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 15px;">
-                                        {{ review.reviewer.username|make_list|first|upper }}
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold">{{ review.reviewer.get_full_name|default:review.reviewer.username }}</div>
-                                        <div class="text-muted small">{{ review.created_at|date:"M d, Y" }}</div>
-                                    </div>
-                                </div>
-                                <div class="text-warning fs-6">
-                                    {% for i in "12345" %}
-                                        {% if forloop.counter <= review.rating %}
-                                            <i class="bi bi-star-fill"></i>
-                                        {% else %}
-                                            <i class="bi bi-star text-secondary opacity-50"></i>
-                                        {% endif %}
-                                    {% endfor %}
-                                    <span class="text-dark fw-semibold ms-1">({{ review.rating }}/5)</span>
+            <a href="{% url 'tutors:list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 ms-1">
+                <i class="bi bi-search me-1"></i> Browse Tutors
+            </a>
+        </div>
+
+    </div>
+
+
+    <div class="row g-4">
+
+        <!-- LEFT PROFILE SIDEBAR -->
+        <div class="col-lg-4">
+
+            <div class="profile-card shadow-sm">
+
+                <div class="profile-cover"></div>
+
+                <div class="profile-content text-center">
+
+                    {% if tutor.profile_image %}
+                    <img src="{{ tutor.profile_image.url }}"
+                        alt="{{ tutor.user.get_full_name|default:tutor.user.username }}" class="profile-avatar mb-3">
+                    {% else %}
+                    <div class="profile-initial mx-auto mb-3">
+                        {{ tutor.user.username|make_list|first|upper }}
+                    </div>
+                    {% endif %}
+
+                    <h3 class="profile-name mb-2">
+                        {{ tutor.user.get_full_name|default:tutor.user.username }}
+                    </h3>
+
+                    <span class="subject-pill">
+                        <i class="bi bi-book me-1"></i>
+                        {{ tutor.subject }}
+                    </span>
+
+
+                    <!-- FEE -->
+                    <div class="fee-box mt-4">
+                        <div class="text-muted small mb-1">
+                            Teaching Fee
+                        </div>
+
+                        <div class="fee-value">
+                            ₹{{ tutor.fees_per_hour }}
+                            <span class="text-muted" style="font-size:0.9rem;font-weight:500;">
+                                / hour
+                            </span>
+                        </div>
+                    </div>
+
+
+                    <!-- TUTOR DETAILS -->
+                    <div class="text-start mt-4">
+
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="bi bi-briefcase"></i>
+                            </div>
+                            <div>
+                                <div class="detail-label">Experience</div>
+                                <div class="detail-value">
+                                    {{ tutor.experience }} years
                                 </div>
                             </div>
-                            <p class="mb-0 text-secondary ps-1" style="font-size: 0.95rem;">{{ review.comment }}</p>
                         </div>
-                    {% endfor %}
+
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="bi bi-geo-alt"></i>
+                            </div>
+                            <div>
+                                <div class="detail-label">Location</div>
+                                <div class="detail-value">
+                                    {{ tutor.location|default:"Not specified" }}
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if tutor.availability %}
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="bi bi-clock"></i>
+                            </div>
+                            <div>
+                                <div class="detail-label">Availability</div>
+                                <div class="detail-value">
+                                    {{ tutor.availability }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- BOOKING BUTTON -->
+                    {% if user.is_authenticated and user.is_student %}
+
+                    <a href="{% url 'bookings:create' tutor.id %}"
+                        class="btn btn-tm w-100 rounded-pill mt-4 py-3 fw-semibold">
+                        <i class="bi bi-calendar-plus me-2"></i>
+                        Book a Session / Package
+                    </a>
+
+                    {% elif not user.is_authenticated %}
+
+                    <a href="{% url 'users:login' %}" class="btn btn-tm w-100 rounded-pill mt-4 py-3 fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>
+                        Log in to Book
+                    </a>
+
+                    {% endif %}
+
                 </div>
-            {% else %}
-                <div class="text-center py-4 text-muted">
-                    <i class="bi bi-chat-square-quote fs-1 text-secondary opacity-50 d-block mb-2"></i>
-                    <p class="mb-0">No reviews yet for this tutor. Be the first to book a session and leave feedback!</p>
-                </div>
-            {% endif %}
+            </div>
+
         </div>
+
+
+        <!-- RIGHT CONTENT -->
+        <div class="col-lg-8">
+
+            <!-- ABOUT SECTION -->
+            <div class="content-card shadow-sm mb-4">
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="detail-icon">
+                        <i class="bi bi-person-lines-fill"></i>
+                    </div>
+                    <h4 class="section-title mb-0">
+                        About the Tutor
+                    </h4>
+                </div>
+
+                <p class="about-text mb-0">
+                    {{ tutor.description|default:"This tutor has not added a description yet."|linebreaks }}
+                </p>
+
+            </div>
+
+
+            <!-- REVIEWS SECTION -->
+            <div class="content-card shadow-sm">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+                    <div>
+                        <h4 class="section-title mb-1">
+                            <i class="bi bi-chat-square-heart me-2" style="color:#397DBB;"></i>
+                            Student Reviews
+                        </h4>
+
+                        <p class="text-muted small mb-0">
+                            Feedback from students
+                        </p>
+                    </div>
+
+                    {% if reviews_count %}
+                    <div class="rating-summary">
+                        <i class="bi bi-star-fill me-1"></i>
+                        {{ average_rating|floatformat:1 }} / 5.0
+                        <span class="small fw-normal">
+                            ({{ reviews_count }} reviews)
+                        </span>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+
+                {% if reviews %}
+
+                <div class="d-flex flex-column gap-3">
+
+                    {% for review in reviews %}
+
+                    <div class="review-card">
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                            <div class="d-flex align-items-center gap-3">
+
+                                <div class="review-avatar">
+                                    {{ review.reviewer.username|make_list|first|upper }}
+                                </div>
+
+                                <div>
+                                    <div class="fw-bold" style="color:#183B5B;">
+                                        {{ review.reviewer.get_full_name|default:review.reviewer.username }}
+                                    </div>
+
+                                    <div class="text-muted small">
+                                        {{ review.created_at|date:"M d, Y" }}
+                                    </div>
+                                </div>
+
+                            </div>
+
+
+                            <div class="review-stars">
+
+                                {% for i in "12345" %}
+                                {% if forloop.counter <= review.rating %} <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                    <i class="bi bi-star"></i>
+                                    {% endif %}
+                                    {% endfor %}
+
+                                    <span class="text-dark fw-semibold small ms-1">
+                                        {{ review.rating }}/5
+                                    </span>
+
+                            </div>
+
+                        </div>
+
+                        <p class="mb-0 text-secondary" style="line-height:1.7;">
+                            {{ review.comment }}
+                        </p>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                {% else %}
+
+                <div class="empty-reviews text-center">
+
+                    <i class="bi bi-chat-square-quote" style="font-size:42px;color:#8AB9E3;"></i>
+
+                    <h5 class="section-title mt-3">
+                        No Reviews Yet
+                    </h5>
+
+                    <p class="text-muted mb-0">
+                        This tutor hasn't received any reviews yet.
+                        Book a session and share your experience!
+                    </p>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
     </div>
+
 </div>
+
 {% endblock %}

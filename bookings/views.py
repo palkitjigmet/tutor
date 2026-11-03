@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta
+from decimal import Decimal
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .models import Booking
+from .models import Booking, BookingSession
 from tutors.models import TutorProfile
 from reviews.models import Review
 from .forms import BookingForm
@@ -40,17 +41,30 @@ def create_booking(request, tutor_id):
                 return render(request, 'bookings/create.html', {'tutor': tutor})
 
             session_count = max(1, min(session_count, 12))
+            total_price = Decimal(str(tutor.fees_per_hour or 0)) * session_count
+
+            # Create ONE single booking request for the tutor containing all weekly sessions
+            booking = Booking.objects.create(
+                student=request.user,
+                tutor=tutor,
+                booking_type='recurring',
+                session_count=session_count,
+                total_price=total_price,
+                date=start_date,
+                time=parsed_time,
+                status='pending'
+            )
+
             for i in range(session_count):
                 session_date = start_date + timedelta(weeks=i)
-                Booking.objects.create(
-                    student=request.user,
-                    tutor=tutor,
+                BookingSession.objects.create(
+                    booking=booking,
+                    session_number=i + 1,
                     date=session_date,
                     time=parsed_time,
-                    status='pending'
                 )
 
-            messages.success(request, f"Successfully requested a {session_count}-session package with {tutor_name}!")
+            messages.success(request, f"Successfully sent a {session_count}-session weekly package request to {tutor_name}!")
             return redirect('bookings:student_dashboard')
 
         # 2. CUSTOM MULTIPLE DATES
@@ -58,29 +72,45 @@ def create_booking(request, tutor_id):
             dates = request.POST.getlist('custom_dates[]')
             times = request.POST.getlist('custom_times[]')
 
-            created_count = 0
+            valid_slots = []
             for d_str, t_str in zip(dates, times):
                 if d_str and t_str:
                     try:
                         d = datetime.strptime(d_str, '%Y-%m-%d').date()
                         t = datetime.strptime(t_str[:5], '%H:%M').time()
-                        Booking.objects.create(
-                            student=request.user,
-                            tutor=tutor,
-                            date=d,
-                            time=t,
-                            status='pending'
-                        )
-                        created_count += 1
+                        valid_slots.append((d, t))
                     except ValueError:
                         continue
 
-            if created_count > 0:
-                messages.success(request, f"Successfully requested {created_count} session(s) with {tutor_name}!")
-                return redirect('bookings:student_dashboard')
-            else:
+            if not valid_slots:
                 messages.error(request, "Please add at least one valid date and time.")
                 return render(request, 'bookings/create.html', {'tutor': tutor})
+
+            session_count = len(valid_slots)
+            total_price = Decimal(str(tutor.fees_per_hour or 0)) * session_count
+
+            # Create ONE single booking request with all custom session dates
+            booking = Booking.objects.create(
+                student=request.user,
+                tutor=tutor,
+                booking_type='custom',
+                session_count=session_count,
+                total_price=total_price,
+                date=valid_slots[0][0],
+                time=valid_slots[0][1],
+                status='pending'
+            )
+
+            for idx, (d, t) in enumerate(valid_slots, start=1):
+                BookingSession.objects.create(
+                    booking=booking,
+                    session_number=idx,
+                    date=d,
+                    time=t,
+                )
+
+            messages.success(request, f"Successfully sent a {session_count}-session request to {tutor_name}!")
+            return redirect('bookings:student_dashboard')
 
         # 3. SINGLE SESSION (DEFAULT)
         else:
@@ -90,12 +120,22 @@ def create_booking(request, tutor_id):
                 try:
                     d = datetime.strptime(date_str, '%Y-%m-%d').date()
                     t = datetime.strptime(time_str[:5], '%H:%M').time()
-                    Booking.objects.create(
+                    total_price = Decimal(str(tutor.fees_per_hour or 0))
+                    booking = Booking.objects.create(
                         student=request.user,
                         tutor=tutor,
+                        booking_type='single',
+                        session_count=1,
+                        total_price=total_price,
                         date=d,
                         time=t,
                         status='pending'
+                    )
+                    BookingSession.objects.create(
+                        booking=booking,
+                        session_number=1,
+                        date=d,
+                        time=t,
                     )
                     messages.success(request, f"Booking request sent to {tutor_name}.")
                     return redirect('bookings:student_dashboard')
@@ -110,7 +150,7 @@ def create_booking(request, tutor_id):
 def student_dashboard(request):
     if not request.user.is_student:
         return redirect('home')
-    bookings = Booking.objects.filter(student=request.user).select_related('tutor__user').order_by('-created_at')
+    bookings = Booking.objects.filter(student=request.user).select_related('tutor__user').prefetch_related('sessions').order_by('-created_at')
     
     # Map reviewed bookings
     my_reviews = Review.objects.filter(reviewer=request.user).select_related('reviewee', 'booking').order_by('-created_at')
@@ -140,7 +180,7 @@ def tutor_dashboard(request):
         messages.warning(request, "Please create your profile first.")
         return redirect('tutors:profile_update')
         
-    bookings = Booking.objects.filter(tutor=tutor_profile).select_related('student').order_by('-created_at')
+    bookings = Booking.objects.filter(tutor=tutor_profile).select_related('student').prefetch_related('sessions').order_by('-created_at')
     reviews = Review.objects.filter(reviewee=request.user).select_related('reviewer', 'booking').order_by('-created_at')
     
     reviews_count = reviews.count()
@@ -171,6 +211,8 @@ def update_booking_status(request, booking_id, status):
         if status in ['accepted', 'rejected', 'completed']:
             booking.status = status
             booking.save()
+            if status == 'completed':
+                booking.sessions.update(is_completed=True)
             messages.success(request, f"Booking status updated to {status}.")
         return redirect('bookings:tutor_dashboard')
         
